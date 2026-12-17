@@ -34,12 +34,15 @@
 .login h2{font-size:28px}
 </style>
 <form class="login" id="login" hidden novalidate>
-  <h2>Entrá para administrar</h2>
-  <p class="small" style="margin:0">Usá el mail y la contraseña que creaste en Supabase.</p>
+  <h2 id="lHead">Entrá para administrar</h2>
+  <p class="small" style="margin:0" id="lSub">Entrá con tu mail y tu contraseña de vendedor.</p>
   <label>Mail<input id="lEmail" type="email" autocomplete="username" required></label>
-  <label>Contraseña<input id="lPass" type="password" autocomplete="current-password" required></label>
+  <label>Contraseña<input id="lPass" type="password" autocomplete="current-password" required minlength="8"></label>
+  <label id="lPass2Wrap" hidden>Repetí la contraseña<input id="lPass2" type="password" autocomplete="new-password" minlength="8"></label>
   <p class="err" id="lErr" role="alert"></p>
+  <p class="small" id="lOk" role="status" style="margin:0"></p>
   <button class="btn pri wide" id="lGo" type="submit">Entrar</button>
+  <button class="btn wide" id="lMode" type="button">¿Primera vez? Creá tu contraseña</button>
 </form>
 
 <main class="wrap" id="app" hidden>
@@ -190,12 +193,40 @@ async function start() {
   await Promise.all([loadOrders(), loadItems(), loadCfg()]);
 }
 function showLogin(msg = "") { $("app").hidden = true; $("logout").hidden = true; $("login").hidden = false; $("lErr").textContent = msg; }
+let signup = false;
+function setMode(s) {
+  signup = s;
+  $("lHead").textContent = s ? "Creá tu contraseña" : "Entrá para administrar";
+  $("lSub").textContent = s ? "Usá el mail habilitado como vendedor y elegí una contraseña de al menos 8 caracteres." : "Entrá con tu mail y tu contraseña de vendedor.";
+  $("lPass2Wrap").hidden = !s;
+  $("lPass").autocomplete = s ? "new-password" : "current-password";
+  $("lGo").textContent = s ? "Crear contraseña" : "Entrar";
+  $("lMode").textContent = s ? "Ya tengo contraseña" : "¿Primera vez? Creá tu contraseña";
+  $("lErr").textContent = ""; $("lOk").textContent = "";
+}
+$("lMode").addEventListener("click", () => setMode(!signup));
 $("login").addEventListener("submit", async (e) => {
   e.preventDefault();
-  $("lGo").disabled = true; $("lErr").textContent = "";
-  const { error } = await sb.auth.signInWithPassword({ email: $("lEmail").value.trim(), password: $("lPass").value });
+  const email = $("lEmail").value.trim(), pass = $("lPass").value;
+  $("lErr").textContent = ""; $("lOk").textContent = "";
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return ($("lErr").textContent = "Revisá el mail.");
+  if (signup) {
+    if (pass.length < 8) return ($("lErr").textContent = "La contraseña tiene que tener al menos 8 caracteres.");
+    if (pass !== $("lPass2").value) return ($("lErr").textContent = "Las dos contraseñas no coinciden.");
+    $("lGo").disabled = true;
+    const { data, error } = await sb.auth.signUp({ email, password: pass, options: { emailRedirectTo: location.href.split("#")[0] } });
+    $("lGo").disabled = false;
+    if (error) return ($("lErr").textContent = /registered|exists/i.test(error.message) ? "Ese mail ya tiene contraseña: entrá con ella." : "No se pudo crear: " + error.message);
+    $("lPass").value = ""; $("lPass2").value = "";
+    if (data.session) return start();
+    setMode(false);
+    $("lOk").textContent = "Listo, contraseña creada. Falta activar tu usuario: avisale a Claude «ya creé la contraseña» (o tocá el link del mail de confirmación si te llega). Después entrás acá con tu mail y esa contraseña.";
+    return;
+  }
+  $("lGo").disabled = true;
+  const { error } = await sb.auth.signInWithPassword({ email, password: pass });
   $("lGo").disabled = false;
-  if (error) return ($("lErr").textContent = "Mail o contraseña incorrectos.");
+  if (error) return ($("lErr").textContent = /confirm/i.test(error.message) ? "Tu usuario todavía no está activado. Avisale a Claude." : "Mail o contraseña incorrectos.");
   $("lPass").value = "";
   start();
 });
