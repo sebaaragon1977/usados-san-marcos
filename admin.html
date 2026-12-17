@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 
@@ -168,7 +168,7 @@
 
 <script type="module">
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
-import { SB_URL, SB_KEY, GRADES, GL, CATS, KINDS, CONDS, SUBJECTS, SIZES, ICON, esc, norm, money, safeUrl, photoUrl, meta } from "./shared.js";
+import { SB_URL, SB_KEY, GRADES, GL, CATS, KINDS, CONDS, SUBJECTS, SIZES, ICON, esc, norm, money, safeUrl, photoUrl, meta } from "./shared.js?v=3";
 {
 const $ = (i) => document.getElementById(i);
 const sb = createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
