@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Usados San Marcos</title>
+<meta name="description" content="Libros, uniformes y ropa del cole, de familia a familia. Elegí, reservá y pagá con Mercado Pago.">
+<meta property="og:title" content="Usados San Marcos">
+<meta property="og:description" content="Libros, uniformes y ropa del cole, de familia a familia. Elegí, reservá y pagá con Mercado Pago.">
+<meta name="theme-color" content="#1f45d6">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231f45d6'/%3E%3Cpath d='M18 16h20a6 6 0 0 1 6 6v26H24a6 6 0 0 1-6-6z' fill='none' stroke='%23fff' stroke-width='4'/%3E%3C/svg%3E">
+</head>
+<body>
+
+<style>
+.top{background:var(--blue);color:#fff;padding:30px 0 24px}
+.top h1{font-size:clamp(34px,7vw,52px);font-weight:800;letter-spacing:-.01em}
+.top p{margin:10px 0 20px;max-width:46ch;color:#dfe6ff;font-size:17px}
+.srch{display:flex;align-items:center;gap:8px;background:#fff;border-radius:14px;padding:4px 6px 4px 14px;max-width:640px;font-weight:400}
+.srch svg{flex:none;color:#5a6278}
+.srch input{border:0;outline:0;background:transparent;color:#12172b;min-height:46px;padding:0}
+.how{display:flex;flex-wrap:wrap;gap:8px 22px;margin:18px 0 0;padding:0;list-style:none;color:#dfe6ff;font-size:15px}
+.how b{color:#fff}
+</style>
+<header class="top"><div class="wrap">
+  <h1>Usados San Marcos</h1>
+  <p>Libros, uniformes y ropa del cole, de familia a familia.</p>
+  <label class="srch"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="m16.5 16.5 4.5 4.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><input id="q" type="search" placeholder="Buscá título, materia o prenda" aria-label="Buscar" autocomplete="off"></label>
+  <ol class="how"><li><b>1.</b> Elegí lo que necesitás</li><li><b>2.</b> Reservalo con tu WhatsApp</li><li><b>3.</b> Pagá con Mercado Pago</li></ol>
+</div></header>
+
+<style>
+.filt{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding-top:18px;padding-bottom:6px}
+.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;flex:1 1 320px}
+.chip{flex:none;min-height:42px;padding:0 16px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);font-weight:600;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.filt select{width:auto;flex:1 1 140px;max-width:240px}
+.count{margin:4px 0 14px;color:var(--mut);font-size:15px}
+</style>
+<nav class="wrap filt" aria-label="Filtros">
+  <div class="chips" id="cats">
+    <button class="chip" data-cat="all" aria-pressed="true">Todo</button>
+    <button class="chip" data-cat="libro" aria-pressed="false">Libros</button>
+    <button class="chip" data-cat="uniforme" aria-pressed="false">Uniformes</button>
+    <button class="chip" data-cat="ropa" aria-pressed="false">Ropa</button>
+  </div>
+  <select id="fGrade" aria-label="Curso"><option value="">Todos los cursos</option></select>
+  <select id="fSize" aria-label="Talle" hidden><option value="">Todos los talles</option></select>
+</nav>
+
+<style>
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:14px}
+@media(min-width:700px){.grid{grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:18px}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
+.ph{position:relative;display:grid;place-items:center;aspect-ratio:4/5;width:100%;border:0;padding:0;background:var(--soft);color:var(--blue2);cursor:pointer}
+.ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.tag{position:absolute;left:8px;top:8px;background:rgba(255,255,255,.94);color:#12172b;font-size:13px;font-weight:600;padding:2px 9px;border-radius:999px}
+.bd{padding:10px 12px 12px;display:flex;flex-direction:column;gap:3px;flex:1}
+.bd h3{font:600 16px/1.25 Inter,system-ui,sans-serif;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.meta{margin:0;color:var(--mut);font-size:14px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto;padding-top:8px;flex-wrap:wrap}
+.price{font:800 20px/1 Archivo,Inter,sans-serif}
+.empty{padding:48px 16px;text-align:center;color:var(--mut)}
+.empty b{display:block;color:var(--ink);font-size:20px;font-family:Archivo,Inter,sans-serif;margin-bottom:6px}
+.skel{aspect-ratio:4/6;border-radius:16px;background:var(--soft)}
+</style>
+<main class="wrap">
+  <p class="count" id="count" aria-live="polite"></p>
+  <div class="grid" id="grid"><div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>
+  <div class="empty" id="empty" hidden></div>
+</main>
+
+<style>
+.foot{margin-top:48px;background:var(--soft);padding:28px 0 36px}
+.foot .wrap{display:flex;flex-wrap:wrap;gap:12px 32px;justify-content:space-between;align-items:flex-start}
+.foot h2{font-size:22px;margin-bottom:6px}
+.foot p{margin:0;max-width:56ch;color:var(--mut)}
+.foot a.adm{font-size:14px;color:var(--mut)}
+</style>
+<footer class="foot"><div class="wrap">
+  <div><h2>¿Cómo es la entrega?</h2><p id="deliv">Cuando reservás, el vendedor recibe tu WhatsApp y te escribe para coordinar la entrega.</p><p id="waAsk" hidden></p></div>
+  <a class="adm" href="admin.html">Acceso vendedor</a>
+</div></footer>
+
+<style>
+.bwrap{display:grid;gap:16px}
+@media(min-width:680px){.bwrap{grid-template-columns:minmax(0,5fr) minmax(0,6fr)}}
+.bimg{position:relative;display:grid;place-items:center;background:var(--soft);color:var(--blue2);border-radius:14px;overflow:hidden;aspect-ratio:4/5;max-height:46vh;width:100%}
+@media(min-width:680px){.bimg{max-height:none}}
+.bimg img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
+.binfo h2{font-size:clamp(24px,4vw,30px);margin:8px 44px 6px 0}
+.binfo dl{display:grid;grid-template-columns:auto 1fr;gap:2px 14px;margin:8px 0;font-size:15px}
+.binfo dt{color:var(--mut)}.binfo dd{margin:0;font-weight:500}
+.bprice{font:800 30px/1 Archivo,Inter,sans-serif;margin:12px 0 14px}
+.bform{display:grid;gap:10px;border-top:1px solid var(--line);padding-top:14px}
+.bform h3{font-size:19px}
+.done{display:grid;gap:10px;border-top:1px solid var(--line);padding-top:14px}
+.done h3{font-size:22px;color:var(--ok)}
+.done p{margin:0}
+.amt{font:800 22px/1.2 Archivo,Inter,sans-serif}
+</style>
+<dialog id="dlg" aria-labelledby="bTitle"><div class="sheet">
+  <button class="x" type="button" data-close aria-label="Cerrar">×</button>
+  <div class="bwrap">
+    <div class="bimg" id="bImg"></div>
+    <div class="binfo">
+      <span class="pill" id="bCat"></span>
+      <h2 id="bTitle"></h2>
+      <dl id="bMeta"></dl>
+      <p class="bprice" id="bPrice"></p>
+      <form class="bform" id="bForm" novalidate>
+        <h3>Reservalo</h3>
+        <label>Nombre y apellido<input id="bName" autocomplete="name" required maxlength="120"></label>
+        <label>WhatsApp<input id="bPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="11 5555 5555" required maxlength="40"></label>
+        <label>Mail (opcional)<input id="bEmail" type="email" autocomplete="email" maxlength="160"></label>
+        <label>Comentario (opcional)<input id="bNote" placeholder="Ej.: es para 4° B" maxlength="300"></label>
+        <p class="err" id="bErr" role="alert"></p>
+        <button class="btn pri wide" id="bGo" type="submit">Reservar y pagar</button>
+        <p class="small" style="margin:0">Al reservar, el artículo deja de aparecer para otros y el vendedor recibe tu nombre y WhatsApp para coordinar la entrega.</p>
+      </form>
+      <div class="done" id="bDone" hidden>
+        <h3>¡Listo, <span id="dName"></span>! Te lo reservamos.</h3>
+        <p>Ahora pagá en Mercado Pago este monto:</p>
+        <p class="amt" id="dPrice"></p>
+        <p class="small">En el detalle del pago poné «<span id="dTitle"></span>».</p>
+        <a class="btn pri wide" id="dPay" target="_blank" rel="noopener">Pagar con Mercado Pago</a>
+        <button class="btn wide" id="dCopy" type="button">Copiar monto</button>
+        <p id="dDeliv"></p>
+      </div>
+    </div>
+  </div>
+</div></dialog>
+
+<script type="module">
+import { FN, SB_KEY, GRADES, GL, GO, CATS, ICON, esc, norm, money, safeUrl, photoUrl, meta, sizeRank, rest } from "./shared.js";
+{
+const $ = (i) => document.getElementById(i);
+let items = [], cfg = {}, cur = null, loaded = false;
+const F = { cat: "all", grade: "", size: "", q: "" };
+
+$("fGrade").insertAdjacentHTML("beforeend", GRADES.map(([k, l]) => `<option value="${k}">${l}</option>`).join(""));
+
+const visible = () => {
+  const q = norm(F.q);
+  return items.filter((it) =>
+    (F.cat === "all" || it.cat === F.cat) &&
+    (!F.grade || it.grade === F.grade) &&
+    (!F.size || String(it.size).toUpperCase() === F.size) &&
+    (!q || norm([it.title, it.author, it.publisher, it.subject, it.kind, GL[it.grade], it.size, it.notes, CATS[it.cat]].join(" ")).includes(q)));
+};
+
+function card(it) {
+  const img = photoUrl(it), cat = CATS[it.cat] ? it.cat : "libro", id = esc(it.id);
+  return `<article class="card">
+<button class="ph" type="button" data-id="${id}" aria-label="Ver ${esc(it.title)}">${img ? `<img src="${esc(img)}" alt="" loading="lazy">` : ICON[cat]}<span class="tag">${CATS[cat]}</span></button>
+<div class="bd"><h3>${esc(it.title)}</h3><p class="meta">${esc(meta(it))}</p>
+<div class="row"><b class="price">${money(it.price)}</b><button class="btn pri sm" type="button" data-id="${id}">Lo quiero</button></div></div>
+</article>`;
+}
+
+function sizes() {
+  const pool = items.filter((i) => i.cat !== "libro" && i.size && (F.cat === "all" || i.cat === F.cat));
+  const list = [...new Set(pool.map((i) => String(i.size).toUpperCase()))].sort((a, b) => sizeRank(a) - sizeRank(b) || a.localeCompare(b));
+  const sel = $("fSize");
+  sel.innerHTML = '<option value="">Todos los talles</option>' + list.map((s) => `<option>${esc(s)}</option>`).join("");
+  if (!list.includes(F.size)) F.size = "";
+  sel.value = F.size;
+  sel.hidden = !list.length || F.cat === "libro";
+}
+
+function render() {
+  if (!loaded) return;
+  sizes();
+  const v = visible().sort((a, b) => (GO[a.grade] ?? 99) - (GO[b.grade] ?? 99) || String(a.title).localeCompare(b.title));
+  $("grid").innerHTML = v.map(card).join("");
+  const n = items.length;
+  $("count").textContent = v.length === n ? `${n} ${n === 1 ? "artículo disponible" : "artículos disponibles"}` : `${v.length} de ${n} artículos`;
+  const e = $("empty");
+  e.hidden = v.length > 0;
+  e.innerHTML = n ? "<b>No hay nada con esos filtros</b>Probá con otro curso o borrá la búsqueda." : "<b>Todavía no hay artículos</b>Estamos cargando libros y uniformes. Volvé en un rato.";
+}
+
+async function load() {
+  try {
+    const [it, st] = await Promise.all([
+      rest("usm_items?select=id,cat,title,author,publisher,kind,subject,grade,size,cond,year,price,notes,has_photo,photo_v&status=eq.disponible&order=created_at.desc&limit=1000"),
+      rest("usm_settings?select=mp_link,delivery,whatsapp,seller&id=eq.1"),
+    ]);
+    items = it; cfg = st[0] || {}; loaded = true;
+    if (cfg.delivery) $("deliv").textContent = cfg.delivery;
+    const wa = String(cfg.whatsapp || "").replace(/\D/g, "");
+    $("waAsk").hidden = !wa;
+    if (wa) $("waAsk").innerHTML = `¿Dudas? <a href="https://wa.me/${wa.startsWith("54") ? wa : "549" + wa.replace(/^0/, "")}" target="_blank" rel="noopener">Escribinos por WhatsApp</a>`;
+    render();
+  } catch (e) {
+    if (!loaded) { $("grid").innerHTML = ""; $("empty").hidden = false; $("empty").innerHTML = "<b>No pudimos cargar la lista</b>Revisá tu conexión y volvé a intentar."; }
+  }
+}
+
+function openItem(id) {
+  const it = items.find((x) => x.id === id);
+  if (!it) return;
+  cur = it;
+  const img = photoUrl(it), cat = CATS[it.cat] ? it.cat : "libro";
+  $("bImg").innerHTML = img ? `<img src="${esc(img)}" alt="Foto de ${esc(it.title)}">` : ICON[cat];
+  $("bCat").textContent = CATS[cat];
+  $("bTitle").textContent = it.title;
+  const rows = [["Autor", it.author], ["Editorial", it.publisher], ["Tipo", it.kind], ["Materia", it.subject], ["Curso", GL[it.grade]], ["Talle", it.cat !== "libro" ? it.size : ""], ["Estado", it.cond], ["Edición", it.year], ["Notas", it.notes]].filter((r) => r[1]);
+  $("bMeta").innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("");
+  $("bPrice").textContent = money(it.price);
+  $("bForm").hidden = false; $("bDone").hidden = true; $("bErr").textContent = "";
+  $("bGo").disabled = false; $("bGo").textContent = "Reservar y pagar";
+  try { const s = JSON.parse(localStorage.getItem("usm_buyer") || "{}"); for (const k of ["bName", "bPhone", "bEmail"]) if (s[k] && !$(k).value) $(k).value = s[k]; } catch {}
+  $("dlg").showModal();
+}
+
+async function reserve(ev) {
+  ev.preventDefault();
+  const it = cur; if (!it) return;
+  const body = { item_id: it.id, name: $("bName").value.trim(), phone: $("bPhone").value.trim(), email: $("bEmail").value.trim(), note: $("bNote").value.trim() };
+  if (body.name.length < 2) return ($("bErr").textContent = "Poné tu nombre.");
+  if (body.phone.replace(/\D/g, "").length < 8) return ($("bErr").textContent = "Poné tu WhatsApp con código de área.");
+  $("bErr").textContent = ""; $("bGo").disabled = true; $("bGo").textContent = "Reservando…";
+  try { localStorage.setItem("usm_buyer", JSON.stringify({ bName: body.name, bPhone: body.phone, bEmail: body.email })); } catch {}
+  try {
+    const r = await fetch(FN + "/usm-comprar", { method: "POST", headers: { "Content-Type": "application/json", apikey: SB_KEY }, body: JSON.stringify(body) });
+    const d = await r.json().catch(() => ({}));
+    if (r.status === 409) {
+      $("bErr").textContent = "Uy, alguien lo reservó recién. Ya no está disponible.";
+      $("bGo").textContent = "No disponible";
+      items = items.filter((x) => x.id !== it.id); render();
+      return;
+    }
+    if (!r.ok || !d.ok) throw new Error(d.error || "error");
+    items = items.filter((x) => x.id !== it.id); render();
+    $("bNote").value = "";
+    $("bForm").hidden = true; $("bDone").hidden = false;
+    $("dName").textContent = body.name.split(" ")[0];
+    $("dPrice").textContent = money(d.price);
+    $("dTitle").textContent = d.title;
+    const pay = safeUrl(d.mp_link);
+    $("dPay").hidden = !pay; if (pay) $("dPay").href = pay;
+    $("dCopy").hidden = !(d.price > 0);
+    $("dCopy").dataset.v = String(d.price || "");
+    $("dDeliv").textContent = d.delivery || "El vendedor te va a escribir por WhatsApp para coordinar la entrega.";
+    $("bDone").scrollIntoView({ block: "start", behavior: "smooth" });
+  } catch (e) {
+    $("bErr").textContent = e.message && e.message !== "error" && e.message !== "Failed to fetch" ? e.message : "No se pudo reservar. Revisá la conexión y probá de nuevo.";
+    $("bGo").disabled = false; $("bGo").textContent = "Reservar y pagar";
+  }
+}
+
+$("cats").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-cat]"); if (!b) return;
+  F.cat = b.dataset.cat;
+  for (const x of $("cats").children) x.setAttribute("aria-pressed", String(x === b));
+  render();
+});
+$("fGrade").addEventListener("change", (e) => { F.grade = e.target.value; render(); });
+$("fSize").addEventListener("change", (e) => { F.size = e.target.value; render(); });
+$("q").addEventListener("input", (e) => { F.q = e.target.value; render(); });
+$("grid").addEventListener("click", (e) => { const b = e.target.closest("[data-id]"); if (b) openItem(b.dataset.id); });
+$("bForm").addEventListener("submit", reserve);
+$("dCopy").addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText($("dCopy").dataset.v); $("dCopy").textContent = "Monto copiado"; } catch { $("dCopy").textContent = "Monto: " + $("dCopy").dataset.v; }
+  setTimeout(() => ($("dCopy").textContent = "Copiar monto"), 2500);
+});
+const dlg = $("dlg");
+dlg.addEventListener("click", (e) => { if (e.target === dlg || e.target.closest("[data-close]")) dlg.close(); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
+setInterval(() => { if (!document.hidden && !dlg.open) load(); }, 60000);
+load();
+}
+</script>
+</body>
+</html>

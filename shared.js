@@ -1,0 +1,50 @@
+// Datos y utilidades compartidas por la tienda y el panel
+export const SB_URL = "https://zktoqxwokmuekmywatad.supabase.co";
+export const SB_KEY = "sb_publishable_mSc2o9YGheThdwXYMYbQrg_cG4Uum_y";
+export const FN = SB_URL + "/functions/v1";
+
+export const GRADES = [["i3", "Sala de 3"], ["i4", "Sala de 4"], ["i5", "Sala de 5"]];
+for (let n = 1; n <= 7; n++) GRADES.push(["p" + n, n + "° primaria"]);
+for (let n = 1; n <= 6; n++) GRADES.push(["s" + n, n + "° secundaria"]);
+GRADES.push(["x", "Varios cursos"]);
+export const GL = Object.fromEntries(GRADES);
+export const GO = Object.fromEntries(GRADES.map((g, i) => [g[0], i]));
+
+export const CATS = { libro: "Libro", uniforme: "Uniforme", ropa: "Ropa" };
+export const KINDS = ["Libro de texto", "Manual", "Literatura", "Inglés", "Diccionario", "Atlas", "Cuadernillo", "Otro"];
+export const CONDS = ["Nuevo", "Muy bueno", "Bueno", "Con uso"];
+export const SUBJECTS = ["Matemática", "Prácticas del Lenguaje", "Lengua y Literatura", "Ciencias Naturales", "Ciencias Sociales", "Inglés", "Historia", "Geografía", "Biología", "Física", "Química", "Catequesis", "Construcción de Ciudadanía"];
+export const SIZES = ["4", "6", "8", "10", "12", "14", "16", "XS", "S", "M", "L", "XL", "XXL"];
+
+export const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+export const norm = (s) => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+export const money = (n) => (n > 0 ? "$ " + Math.round(n).toLocaleString("es-AR") : "Consultar");
+export const safeUrl = (u) => (typeof u === "string" && /^https:\/\/[^\s<>"']+$/i.test(u.trim()) ? u.trim() : "");
+export const photoUrl = (it) => (it.has_photo ? `${FN}/usm-foto?id=${encodeURIComponent(it.id)}&v=${it.photo_v | 0}` : "");
+
+export const ICON = {
+  libro: '<svg class="ic" viewBox="0 0 64 64" aria-hidden="true"><path d="M14 10h28a8 8 0 0 1 8 8v36H22a8 8 0 0 1-8-8z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M14 46a8 8 0 0 1 8-8h28M24 20h16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>',
+  ropa: '<svg class="ic" viewBox="0 0 64 64" aria-hidden="true"><path d="M24 8 10 16 4 30l10 4v22h36V34l10-4-6-14-14-8c-2 5-5 8-8 8s-6-3-8-8z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/></svg>',
+};
+ICON.uniforme = ICON.ropa;
+
+export function meta(it) {
+  const a = [];
+  if (GL[it.grade]) a.push(GL[it.grade]);
+  if (it.cat === "libro") { if (it.subject) a.push(it.subject); }
+  else if (it.size) a.push("Talle " + it.size);
+  return a.join(" · ");
+}
+
+export function sizeRank(s) {
+  const u = String(s).toUpperCase();
+  const i = ["XS", "S", "M", "L", "XL", "XXL"].indexOf(u);
+  if (/^\d+$/.test(u)) return +u;
+  return i >= 0 ? 100 + i : 200;
+}
+
+export async function rest(path) {
+  const r = await fetch(SB_URL + "/rest/v1/" + path, { headers: { apikey: SB_KEY } });
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  return r.json();
+}

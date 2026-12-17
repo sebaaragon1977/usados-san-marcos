@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Panel del vendedor · Usados San Marcos</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1f45d6">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<style>
+.top{background:var(--blue);color:#fff;padding:18px 0}
+.top .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
+.top h1{font-size:24px;font-weight:800;flex:1 1 auto}
+.top a,.top button.lnk{color:#fff;font-weight:600;font-size:15px;background:none;border:0;cursor:pointer;padding:8px 0}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:14px 0 4px;scrollbar-width:none}
+.tab{flex:none;min-height:44px;padding:0 18px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);font-weight:600;cursor:pointer}
+.tab[aria-selected=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.badge{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;margin-left:6px;border-radius:999px;background:var(--acc);color:#1a0b00;font-size:13px}
+</style>
+<header class="top"><div class="wrap">
+  <h1>Panel del vendedor</h1>
+  <a href="./">Ver tienda</a>
+  <button class="lnk" id="logout" hidden>Salir</button>
+</div></header>
+
+<style>
+.login{max-width:420px;margin:40px auto;display:grid;gap:12px;padding:0 16px}
+.login h2{font-size:28px}
+</style>
+<form class="login" id="login" hidden novalidate>
+  <h2>Entrá para administrar</h2>
+  <p class="small" style="margin:0">Usá el mail y la contraseña que creaste en Supabase.</p>
+  <label>Mail<input id="lEmail" type="email" autocomplete="username" required></label>
+  <label>Contraseña<input id="lPass" type="password" autocomplete="current-password" required></label>
+  <p class="err" id="lErr" role="alert"></p>
+  <button class="btn pri wide" id="lGo" type="submit">Entrar</button>
+</form>
+
+<main class="wrap" id="app" hidden>
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" data-tab="orders" aria-selected="true">Pedidos<span class="badge" id="pendN" hidden></span></button>
+    <button class="tab" role="tab" data-tab="items" aria-selected="false">Artículos</button>
+    <button class="tab" role="tab" data-tab="cfg" aria-selected="false">Ajustes</button>
+  </div>
+
+  <style>
+  .sec h2{font-size:22px;margin:18px 0 10px}
+  .olist{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))}
+  .order{border:1px solid var(--line);border-radius:14px;padding:14px;background:var(--card);display:grid;gap:6px}
+  .order.pend{border:2px solid var(--acc)}
+  .order h3{font:700 17px/1.25 Inter,system-ui,sans-serif}
+  .order .who{font-size:15px}
+  .order .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+  .st{font-size:13px;font-weight:700;padding:2px 9px;border-radius:999px;justify-self:start}
+  .st-pendiente,.st-reservado{background:#ffd23f;color:#2a2000}
+  .st-pagado,.st-vendido{background:var(--ok);color:#fff}
+  .st-cancelado,.st-oculto{background:var(--line);color:var(--ink)}
+  .st-disponible{background:var(--soft);color:var(--blue2)}
+  .ok{background:var(--ok);border-color:var(--ok);color:#fff}
+  .note{padding:10px 12px;border-radius:12px;background:var(--soft);font-size:15px;margin:10px 0 0}
+  </style>
+  <section class="sec" id="tab-orders">
+    <h2>Por cobrar</h2>
+    <div class="olist" id="pend"></div>
+    <p class="small" id="pendEmpty" hidden>No hay reservas pendientes. Cuando alguien reserve te llega un mail y aparece acá.</p>
+    <h2>Historial</h2>
+    <div class="olist" id="hist"></div>
+    <p class="small" id="histEmpty" hidden>Todavía no hay ventas.</p>
+  </section>
+
+  <style>
+  .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:16px 0 12px}
+  .bar input{flex:1 1 200px;width:auto}
+  .bar select{width:auto;flex:0 1 180px}
+  .ilist{display:grid;gap:8px}
+  .irow{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:12px;align-items:center;padding:8px;border:1px solid var(--line);border-radius:12px;background:var(--card);text-align:left;cursor:pointer;width:100%}
+  .irow .th{position:relative;width:56px;height:70px;border-radius:8px;overflow:hidden;background:var(--soft);color:var(--blue2);display:grid;place-items:center}
+  .irow .th img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .irow .th .ic{width:60%}
+  .irow b{display:block;font-weight:600;line-height:1.25}
+  .irow .r{text-align:right;display:grid;gap:4px;justify-items:end}
+  </style>
+  <section class="sec" id="tab-items" hidden>
+    <div class="bar">
+      <button class="btn pri" id="newItem" type="button">+ Nuevo artículo</button>
+      <input id="iq" type="search" placeholder="Buscar" aria-label="Buscar artículos">
+      <select id="ist" aria-label="Estado">
+        <option value="">Todos</option><option value="disponible">Disponibles</option><option value="reservado">Reservados</option><option value="vendido">Vendidos</option><option value="oculto">Ocultos</option>
+      </select>
+    </div>
+    <p class="note">¿Muchos libros? Sacales foto y mandáselas a Claude en el chat del proyecto: los reconoce (título, tipo, materia y curso) y los carga acá solos. Vos después solo revisás el precio.</p>
+    <p class="small" id="icount"></p>
+    <div class="ilist" id="ilist"></div>
+  </section>
+
+  <style>
+  .cfg{display:grid;gap:14px;max-width:620px;margin-top:16px}
+  </style>
+  <section class="sec" id="tab-cfg" hidden>
+    <form class="cfg" id="cfgForm" novalidate>
+      <label>Link de pago de Mercado Pago<input id="cMp" type="url" placeholder="https://link.mercadopago.com.ar/..."></label>
+      <label>Cómo es la entrega (lo ven los compradores)<textarea id="cDeliv" rows="3" maxlength="400"></textarea></label>
+      <label>WhatsApp para consultas (opcional, se muestra en la tienda)<input id="cWa" type="tel" inputmode="tel" placeholder="11 5555 5555"></label>
+      <p class="err" id="cErr" role="alert"></p>
+      <button class="btn pri" id="cSave" type="submit">Guardar ajustes</button>
+      <p class="small" id="cOk" aria-live="polite"></p>
+    </form>
+  </section>
+</main>
+
+<style>
+.ed{display:grid;gap:14px}
+@media(min-width:700px){.ed{grid-template-columns:240px minmax(0,1fr)}}
+.ephoto{display:grid;gap:8px;align-content:start}
+.eimg{position:relative;aspect-ratio:4/5;border-radius:12px;overflow:hidden;background:var(--soft);color:var(--blue2);display:grid;place-items:center}
+.eimg img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px}
+.full{grid-column:1/-1}
+.acts2{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;align-items:center}
+.acts2 .sp{flex:1}
+.danger{color:var(--bad);border-color:var(--bad)}
+#eHead{font-size:24px;margin:0 50px 14px 0}
+</style>
+<dialog id="edDlg" aria-labelledby="eHead"><form class="sheet" id="edForm" novalidate>
+  <button class="x" type="button" data-close aria-label="Cerrar">×</button>
+  <h2 id="eHead">Nuevo artículo</h2>
+  <div class="ed">
+    <div class="ephoto">
+      <div class="eimg" id="eImg"></div>
+      <label class="btn" for="ePhoto" style="display:flex">Sacar o elegir foto</label>
+      <input id="ePhoto" type="file" accept="image/*" hidden>
+    </div>
+    <div class="fields">
+      <label>Categoría<select id="eCat"><option value="libro">Libro</option><option value="uniforme">Uniforme</option><option value="ropa">Ropa</option></select></label>
+      <label>Curso<select id="eGrade"></select></label>
+      <label class="full">Título o prenda<input id="eTitle" required maxlength="200"></label>
+      <label data-for="libro">Autor<input id="eAuthor" maxlength="160"></label>
+      <label data-for="libro">Editorial<input id="ePub" maxlength="120"></label>
+      <label data-for="libro">Tipo<select id="eKind"></select></label>
+      <label data-for="libro">Materia<input id="eSubj" list="subjects" maxlength="80"></label>
+      <label data-for="ropa">Talle<input id="eSize" list="sizes" maxlength="12"></label>
+      <label>Estado<select id="eCond"></select></label>
+      <label>Precio ($)<input id="ePrice" inputmode="numeric" placeholder="0"></label>
+      <label data-for="libro">Año de edición<input id="eYear" inputmode="numeric" maxlength="4"></label>
+      <label>Publicación<select id="eStatus"><option value="disponible">Disponible (se ve en la tienda)</option><option value="reservado">Reservado</option><option value="vendido">Vendido</option><option value="oculto">Oculto</option></select></label>
+      <label class="full">Notas para el comprador<textarea id="eNotes" rows="2" maxlength="400" placeholder="Ej.: tiene algunas hojas escritas en lápiz"></textarea></label>
+    </div>
+  </div>
+  <p class="err" id="eErr" role="alert"></p>
+  <div class="acts2">
+    <button class="btn danger" id="eDel" type="button">Eliminar</button>
+    <span class="sp"></span>
+    <button class="btn" type="button" data-close>Cancelar</button>
+    <button class="btn pri" id="eSave" type="submit">Guardar</button>
+  </div>
+</form></dialog>
+<datalist id="subjects"></datalist>
+<datalist id="sizes"></datalist>
+
+<script type="module">
+import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+import { SB_URL, SB_KEY, GRADES, GL, CATS, KINDS, CONDS, SUBJECTS, SIZES, ICON, esc, norm, money, safeUrl, photoUrl, meta } from "./shared.js";
+{
+const $ = (i) => document.getElementById(i);
+const sb = createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
+let orders = [], items = [], ed = null, newPhoto = null, delArm = 0;
+
+$("eGrade").innerHTML = '<option value="">Sin curso</option>' + GRADES.map(([k, l]) => `<option value="${k}">${l}</option>`).join("");
+$("eKind").innerHTML = '<option value=""></option>' + KINDS.map((k) => `<option>${k}</option>`).join("");
+$("eCond").innerHTML = CONDS.map((k) => `<option>${k}</option>`).join("");
+$("subjects").innerHTML = SUBJECTS.map((s) => `<option value="${s}">`).join("");
+$("sizes").innerHTML = SIZES.map((s) => `<option value="${s}">`).join("");
+
+const when = (t) => new Date(t).toLocaleString("es-AR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const waLink = (p) => { let d = String(p || "").replace(/\D/g, ""); if (!d.startsWith("54")) d = "549" + d.replace(/^0/, ""); else if (!d.startsWith("549")) d = "549" + d.slice(2); return "https://wa.me/" + d; };
+
+// --- sesión ---
+async function start() {
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) return showLogin();
+  const { data: ok, error } = await sb.rpc("usm_is_admin");
+  if (error || !ok) { await sb.auth.signOut(); return showLogin("Ese usuario no está habilitado como vendedor."); }
+  $("login").hidden = true; $("app").hidden = false; $("logout").hidden = false;
+  await Promise.all([loadOrders(), loadItems(), loadCfg()]);
+}
+function showLogin(msg = "") { $("app").hidden = true; $("logout").hidden = true; $("login").hidden = false; $("lErr").textContent = msg; }
+$("login").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  $("lGo").disabled = true; $("lErr").textContent = "";
+  const { error } = await sb.auth.signInWithPassword({ email: $("lEmail").value.trim(), password: $("lPass").value });
+  $("lGo").disabled = false;
+  if (error) return ($("lErr").textContent = "Mail o contraseña incorrectos.");
+  $("lPass").value = "";
+  start();
+});
+$("logout").addEventListener("click", async () => { await sb.auth.signOut(); showLogin(); });
+
+// --- pestañas ---
+document.querySelector(".tabs").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-tab]"); if (!b) return;
+  for (const t of document.querySelectorAll(".tab")) t.setAttribute("aria-selected", String(t === b));
+  for (const s of ["orders", "items", "cfg"]) $("tab-" + s).hidden = s !== b.dataset.tab;
+  if (b.dataset.tab === "orders") loadOrders();
+});
+
+// --- pedidos ---
+async function loadOrders() {
+  const { data } = await sb.from("usm_orders").select("*").order("created_at", { ascending: false }).limit(300);
+  orders = data || []; renderOrders();
+}
+function orderCard(o) {
+  const pend = o.status === "pendiente";
+  return `<article class="order${pend ? " pend" : ""}">
+<span class="st st-${esc(o.status)}">${pend ? "Reservado, falta cobrar" : o.status === "pagado" ? "Pagado" : "Cancelado"}</span>
+<h3>${esc(o.item_title)} · ${money(o.price)}</h3>
+<div class="who"><b>${esc(o.buyer_name)}</b><br>
+<a href="${waLink(o.buyer_phone)}" target="_blank" rel="noopener">WhatsApp ${esc(o.buyer_phone)}</a>${o.buyer_email ? ` · <a href="mailto:${esc(o.buyer_email)}">${esc(o.buyer_email)}</a>` : ""}</div>
+${o.note ? `<div class="small">“${esc(o.note)}”</div>` : ""}
+<div class="small">${when(o.created_at)}${o.email_sent ? " · aviso por mail enviado" : ""}</div>
+${pend ? `<div class="acts"><button class="btn ok sm" data-paid="${esc(o.id)}">Ya pagó: vendido</button><button class="btn sm" data-free="${esc(o.id)}">No pagó: volver a publicar</button></div>` : ""}
+</article>`;
+}
+function renderOrders() {
+  const p = orders.filter((o) => o.status === "pendiente"), h = orders.filter((o) => o.status !== "pendiente");
+  $("pend").innerHTML = p.map(orderCard).join(""); $("pendEmpty").hidden = p.length > 0;
+  $("hist").innerHTML = h.map(orderCard).join(""); $("histEmpty").hidden = h.length > 0;
+  $("pendN").hidden = !p.length; $("pendN").textContent = p.length;
+}
+async function settle(id, paid, btn) {
+  const o = orders.find((x) => x.id === id); if (!o) return;
+  btn.disabled = true;
+  const { error } = await sb.from("usm_orders").update({ status: paid ? "pagado" : "cancelado" }).eq("id", id);
+  if (!error && o.item_id) await sb.from("usm_items").update({ status: paid ? "vendido" : "disponible" }).eq("id", o.item_id);
+  if (error) { btn.disabled = false; btn.textContent = "No se pudo, reintentá"; return; }
+  await Promise.all([loadOrders(), loadItems()]);
+}
+document.getElementById("tab-orders").addEventListener("click", (e) => {
+  const a = e.target.closest("[data-paid]"), b = e.target.closest("[data-free]");
+  if (a) settle(a.dataset.paid, true, a);
+  if (b) settle(b.dataset.free, false, b);
+});
+
+// --- artículos ---
+async function loadItems() {
+  const { data } = await sb.from("usm_items").select("*").order("created_at", { ascending: false }).limit(1000);
+  items = data || []; renderItems();
+}
+function renderItems() {
+  const q = norm($("iq").value), st = $("ist").value;
+  const v = items.filter((it) => (!st || it.status === st) && (!q || norm([it.title, it.author, it.subject, GL[it.grade], it.size].join(" ")).includes(q)));
+  const c = (s) => items.filter((i) => i.status === s).length;
+  $("icount").textContent = `${items.length} en total · ${c("disponible")} disponibles · ${c("reservado")} reservados · ${c("vendido")} vendidos`;
+  $("ilist").innerHTML = v.map((it) => {
+    const img = photoUrl(it), cat = CATS[it.cat] ? it.cat : "libro";
+    return `<button class="irow" type="button" data-id="${esc(it.id)}"><span class="th">${img ? `<img src="${esc(img)}" alt="" loading="lazy">` : ICON[cat]}</span>
+<span><b>${esc(it.title)}</b><span class="small">${esc([CATS[cat], meta(it)].filter(Boolean).join(" · "))}</span></span>
+<span class="r"><b>${money(it.price)}</b><span class="st st-${esc(it.status)}">${esc(it.status)}</span></span></button>`;
+  }).join("") || '<p class="small">No hay artículos con ese filtro.</p>';
+}
+$("iq").addEventListener("input", renderItems);
+$("ist").addEventListener("change", renderItems);
+$("ilist").addEventListener("click", (e) => { const b = e.target.closest("[data-id]"); if (b) openEd(b.dataset.id); });
+$("newItem").addEventListener("click", () => openEd(null));
+
+const EF = { cat: "eCat", title: "eTitle", author: "eAuthor", publisher: "ePub", kind: "eKind", subject: "eSubj", grade: "eGrade", size: "eSize", cond: "eCond", price: "ePrice", year: "eYear", notes: "eNotes", status: "eStatus" };
+function toggleCat() { const c = $("eCat").value; for (const l of document.querySelectorAll("[data-for]")) l.hidden = l.dataset.for === "libro" ? c !== "libro" : c === "libro"; }
+$("eCat").addEventListener("change", toggleCat);
+function showImg(src, cat) { $("eImg").innerHTML = src ? `<img src="${esc(src)}" alt="">` : ICON[cat] || ICON.libro; }
+
+function openEd(id) {
+  const it = id ? items.find((x) => x.id === id) : { cat: "libro", cond: "Muy bueno", status: "disponible", price: "" };
+  if (!it) return;
+  ed = { id, photo_v: it.photo_v | 0, has_photo: !!it.has_photo }; newPhoto = null;
+  for (const [k, el] of Object.entries(EF)) $(el).value = it[k] == null ? "" : String(it[k]);
+  if (!$("eCond").value) $("eCond").value = "Muy bueno";
+  if (!$("eStatus").value) $("eStatus").value = "disponible";
+  if (it.price === 0) $("ePrice").value = "";
+  toggleCat(); showImg(id ? photoUrl(it) : "", it.cat);
+  $("eHead").textContent = id ? "Editar artículo" : "Nuevo artículo";
+  $("eDel").hidden = !id; delArm = 0; $("eDel").textContent = "Eliminar";
+  $("eErr").textContent = ""; $("eSave").disabled = false;
+  $("edDlg").showModal();
+}
+
+async function toCanvas(file, max) {
+  let src, w, h;
+  try { src = await createImageBitmap(file); w = src.width; h = src.height; }
+  catch { src = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = URL.createObjectURL(file); }); w = src.naturalWidth; h = src.naturalHeight; }
+  const s = Math.min(1, max / Math.max(w, h)), c = document.createElement("canvas");
+  c.width = Math.round(w * s); c.height = Math.round(h * s);
+  c.getContext("2d").drawImage(src, 0, 0, c.width, c.height);
+  return c;
+}
+$("ePhoto").addEventListener("change", async () => {
+  const f = $("ePhoto").files[0]; $("ePhoto").value = ""; if (!f) return;
+  try {
+    let c = await toCanvas(f, 1100), u = c.toDataURL("image/jpeg", 0.8);
+    if (u.length > 600000) { c = await toCanvas(f, 800); u = c.toDataURL("image/jpeg", 0.7); }
+    newPhoto = u.split(",")[1]; showImg(u);
+  } catch { $("eErr").textContent = "No pude leer esa foto. Probá con otra."; }
+});
+
+$("edForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const row = {};
+  for (const [k, el] of Object.entries(EF)) row[k] = $(el).value.trim();
+  row.price = parseInt(row.price.replace(/\D/g, ""), 10) || 0;
+  if (row.cat === "libro") row.size = ""; else { row.author = row.publisher = row.kind = row.subject = row.year = ""; }
+  if (!row.title) return ($("eErr").textContent = "Falta el título o la prenda.");
+  if (row.status === "disponible" && !row.price) return ($("eErr").textContent = "Poné el precio antes de publicarlo.");
+  $("eSave").disabled = true; $("eErr").textContent = "";
+  try {
+    let id = ed.id;
+    if (id) { const { error } = await sb.from("usm_items").update(row).eq("id", id); if (error) throw error; }
+    else { const { data, error } = await sb.from("usm_items").insert(row).select("id").single(); if (error) throw error; id = data.id; }
+    if (newPhoto) {
+      const { error: pe } = await sb.from("usm_photos").upsert({ item_id: id, mime: "image/jpeg", b64: newPhoto, updated_at: new Date().toISOString() });
+      if (pe) throw pe;
+      await sb.from("usm_items").update({ has_photo: true, photo_v: ed.photo_v + 1 }).eq("id", id);
+    }
+    $("edDlg").close(); loadItems();
+  } catch (err) {
+    $("eErr").textContent = "No se pudo guardar: " + (err.message || "error"); $("eSave").disabled = false;
+  }
+});
+$("eDel").addEventListener("click", async () => {
+  if (Date.now() - delArm > 4000) { delArm = Date.now(); $("eDel").textContent = "¿Seguro? Tocá de nuevo"; return; }
+  const { error } = await sb.from("usm_items").delete().eq("id", ed.id);
+  if (error) return ($("eErr").textContent = "No se pudo eliminar.");
+  $("edDlg").close(); loadItems();
+});
+const dlg = $("edDlg");
+dlg.addEventListener("click", (e) => { if (e.target === dlg || e.target.closest("[data-close]")) dlg.close(); });
+
+// --- ajustes ---
+async function loadCfg() {
+  const { data } = await sb.from("usm_settings").select("*").eq("id", 1).maybeSingle();
+  const c = data || {};
+  $("cMp").value = c.mp_link || ""; $("cDeliv").value = c.delivery || ""; $("cWa").value = c.whatsapp || "";
+}
+$("cfgForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const mp = $("cMp").value.trim();
+  if (mp && !safeUrl(mp)) return ($("cErr").textContent = "El link tiene que empezar con https://");
+  $("cErr").textContent = ""; $("cSave").disabled = true;
+  const { error } = await sb.from("usm_settings").update({ mp_link: mp, delivery: $("cDeliv").value.trim(), whatsapp: $("cWa").value.trim(), updated_at: new Date().toISOString() }).eq("id", 1);
+  $("cSave").disabled = false;
+  $("cOk").textContent = error ? "" : "Guardado.";
+  if (error) $("cErr").textContent = "No se pudo guardar.";
+  setTimeout(() => ($("cOk").textContent = ""), 3000);
+});
+
+start();
+}
+</script>
+</body>
+</html>
