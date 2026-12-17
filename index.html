@@ -187,7 +187,7 @@ function render() {
 async function load() {
   try {
     const [it, st] = await Promise.all([
-      rest("usm_items?select=id,cat,title,author,publisher,kind,subject,grade,size,cond,year,price,notes,has_photo,photo_v&status=eq.disponible&order=created_at.desc&limit=1000"),
+      rest("usm_items?select=id,cat,title,author,publisher,kind,subject,grade,size,cond,year,price,notes,has_photo,photo_v,photo_path&status=eq.disponible&order=created_at.desc&limit=1000"),
       rest("usm_settings?select=mp_link,delivery,whatsapp,seller&id=eq.1"),
     ]);
     items = it; cfg = st[0] || {}; loaded = true;

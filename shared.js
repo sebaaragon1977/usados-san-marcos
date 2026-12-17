@@ -20,7 +20,9 @@ export const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&a
 export const norm = (s) => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 export const money = (n) => (n > 0 ? "$ " + Math.round(n).toLocaleString("es-AR") : "Consultar");
 export const safeUrl = (u) => (typeof u === "string" && /^https:\/\/[^\s<>"']+$/i.test(u.trim()) ? u.trim() : "");
-export const photoUrl = (it) => (it.has_photo ? `${FN}/usm-foto?id=${encodeURIComponent(it.id)}&v=${it.photo_v | 0}` : "");
+export const photoUrl = (it) =>
+  /^fotos\/[a-z0-9._-]+\.(jpg|jpeg|png|webp)$/.test(it.photo_path || "") ? it.photo_path
+  : it.has_photo ? `${FN}/usm-foto?id=${encodeURIComponent(it.id)}&v=${it.photo_v | 0}` : "";
 
 export const ICON = {
   libro: '<svg class="ic" viewBox="0 0 64 64" aria-hidden="true"><path d="M14 10h28a8 8 0 0 1 8 8v36H22a8 8 0 0 1-8-8z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M14 46a8 8 0 0 1 8-8h28M24 20h16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>',

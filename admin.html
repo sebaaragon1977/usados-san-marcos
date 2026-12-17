@@ -353,7 +353,7 @@ $("edForm").addEventListener("submit", async (e) => {
     if (newPhoto) {
       const { error: pe } = await sb.from("usm_photos").upsert({ item_id: id, mime: "image/jpeg", b64: newPhoto, updated_at: new Date().toISOString() });
       if (pe) throw pe;
-      await sb.from("usm_items").update({ has_photo: true, photo_v: ed.photo_v + 1 }).eq("id", id);
+      await sb.from("usm_items").update({ has_photo: true, photo_v: ed.photo_v + 1, photo_path: "" }).eq("id", id);
     }
     $("edDlg").close(); loadItems();
   } catch (err) {
