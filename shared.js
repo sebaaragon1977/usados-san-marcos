@@ -10,7 +10,8 @@ GRADES.push(["x", "Varios cursos"]);
 export const GL = Object.fromEntries(GRADES);
 export const GO = Object.fromEntries(GRADES.map((g, i) => [g[0], i]));
 
-export const CATS = { libro: "Libro", uniforme: "Uniforme", ropa: "Ropa" };
+export const CATS = { libro: "Libro", uniforme: "Uniforme", ropa: "Ropa", varios: "Varios" };
+export const SUBS = { varios: ["Fútbol", "Nieve"] };
 export const KINDS = ["Libro de texto", "Manual", "Literatura", "Inglés", "Diccionario", "Atlas", "Cuadernillo", "Otro"];
 export const CONDS = ["Nuevo", "Muy bueno", "Bueno", "Con uso"];
 export const SUBJECTS = ["Matemática", "Prácticas del Lenguaje", "Lengua y Literatura", "Ciencias Naturales", "Ciencias Sociales", "Inglés", "Historia", "Geografía", "Biología", "Física", "Química", "Catequesis", "Construcción de Ciudadanía"];
@@ -29,12 +30,17 @@ export const ICON = {
   ropa: '<svg class="ic" viewBox="0 0 64 64" aria-hidden="true"><path d="M24 8 10 16 4 30l10 4v22h36V34l10-4-6-14-14-8c-2 5-5 8-8 8s-6-3-8-8z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/></svg>',
 };
 ICON.uniforme = ICON.ropa;
+ICON.varios = '<svg class="ic" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="22" fill="none" stroke="currentColor" stroke-width="3"/><path d="m32 20 10 7-4 12H26l-4-12z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M32 10v10M42 27l11-4M38 39l7 10M26 39l-7 10M22 27l-11-4" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>';
+export const tagOf = (it) => (it.cat === "varios" && it.sub ? it.sub : CATS[it.cat] || "Libro");
 
 export function meta(it) {
   const a = [];
   if (GL[it.grade]) a.push(GL[it.grade]);
   if (it.cat === "libro") { if (it.subject) a.push(it.subject); }
-  else if (it.size) a.push("Talle " + it.size);
+  else {
+    if (it.cat === "varios" && it.sub) a.push(it.sub);
+    if (it.size) a.push("Talle " + it.size);
+  }
   return a.join(" · ");
 }
 

@@ -38,6 +38,9 @@
 .chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;flex:1 1 320px}
 .chip{flex:none;min-height:42px;padding:0 16px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);font-weight:600;cursor:pointer}
 .chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.subs{flex-basis:100%;order:3}
+.subs .chip{min-height:38px;font-size:15px}
+.subs .chip[aria-pressed=true]{background:var(--blue2);border-color:var(--blue2);color:#fff}
 .filt select{width:auto;flex:1 1 140px;max-width:240px}
 .count{margin:4px 0 14px;color:var(--mut);font-size:15px}
 </style>
@@ -47,7 +50,9 @@
     <button class="chip" data-cat="libro" aria-pressed="false">Libros</button>
     <button class="chip" data-cat="uniforme" aria-pressed="false">Uniformes</button>
     <button class="chip" data-cat="ropa" aria-pressed="false">Ropa</button>
+    <button class="chip" data-cat="varios" aria-pressed="false">Varios</button>
   </div>
+  <div class="chips subs" id="subs" hidden></div>
   <select id="fGrade" aria-label="Curso"><option value="">Todos los cursos</option></select>
   <select id="fSize" aria-label="Talle" hidden><option value="">Todos los talles</option></select>
 </nav>
@@ -136,11 +141,11 @@
 </div></dialog>
 
 <script type="module">
-import { FN, SB_KEY, GRADES, GL, GO, CATS, ICON, esc, norm, money, safeUrl, photoUrl, meta, sizeRank, rest } from "./shared.js?v=3";
+import { FN, SB_KEY, GRADES, GL, GO, CATS, SUBS, ICON, esc, norm, money, safeUrl, photoUrl, meta, sizeRank, rest, tagOf } from "./shared.js?v=4";
 {
 const $ = (i) => document.getElementById(i);
 let items = [], cfg = {}, cur = null, loaded = false;
-const F = { cat: "all", grade: "", size: "", q: "" };
+const F = { cat: "all", sub: "", grade: "", size: "", q: "" };
 
 $("fGrade").insertAdjacentHTML("beforeend", GRADES.map(([k, l]) => `<option value="${k}">${l}</option>`).join(""));
 
@@ -148,15 +153,16 @@ const visible = () => {
   const q = norm(F.q);
   return items.filter((it) =>
     (F.cat === "all" || it.cat === F.cat) &&
+    (!F.sub || it.sub === F.sub) &&
     (!F.grade || it.grade === F.grade) &&
     (!F.size || String(it.size).toUpperCase() === F.size) &&
-    (!q || norm([it.title, it.author, it.publisher, it.subject, it.kind, GL[it.grade], it.size, it.notes, CATS[it.cat]].join(" ")).includes(q)));
+    (!q || norm([it.title, it.author, it.publisher, it.subject, it.kind, GL[it.grade], it.size, it.notes, CATS[it.cat], it.sub].join(" ")).includes(q)));
 };
 
 function card(it) {
   const img = photoUrl(it), cat = CATS[it.cat] ? it.cat : "libro", id = esc(it.id);
   return `<article class="card">
-<button class="ph" type="button" data-id="${id}" aria-label="Ver ${esc(it.title)}">${img ? `<img src="${esc(img)}" alt="" loading="lazy">` : ICON[cat]}<span class="tag">${CATS[cat]}</span></button>
+<button class="ph" type="button" data-id="${id}" aria-label="Ver ${esc(it.title)}">${img ? `<img src="${esc(img)}" alt="" loading="lazy">` : ICON[cat]}<span class="tag">${esc(tagOf(it))}</span></button>
 <div class="bd"><h3>${esc(it.title)}</h3><p class="meta">${esc(meta(it))}</p>
 <div class="row"><b class="price">${money(it.price)}</b><button class="btn pri sm" type="button" data-id="${id}">Lo quiero</button></div></div>
 </article>`;
@@ -172,8 +178,20 @@ function sizes() {
   sel.hidden = !list.length || F.cat === "libro";
 }
 
+function subs() {
+  const list = SUBS[F.cat] || [];
+  const box = $("subs");
+  box.hidden = !list.length;
+  if (!list.includes(F.sub)) F.sub = "";
+  box.innerHTML = ["", ...list].map((s) => `<button class="chip" type="button" data-sub="${esc(s)}" aria-pressed="${s === F.sub}">${s ? esc(s) : "Todo " + esc(CATS[F.cat] || "")}</button>`).join("");
+}
+
 function render() {
   if (!loaded) return;
+  const noGrade = F.cat === "varios";
+  $("fGrade").hidden = noGrade;
+  if (noGrade && F.grade) { F.grade = ""; $("fGrade").value = ""; }
+  subs();
   sizes();
   const v = visible().sort((a, b) => (GO[a.grade] ?? 99) - (GO[b.grade] ?? 99) || String(a.title).localeCompare(b.title));
   $("grid").innerHTML = v.map(card).join("");
@@ -187,7 +205,7 @@ function render() {
 async function load() {
   try {
     const [it, st] = await Promise.all([
-      rest("usm_items?select=id,cat,title,author,publisher,kind,subject,grade,size,cond,year,price,notes,has_photo,photo_v,photo_path&status=eq.disponible&order=created_at.desc&limit=1000"),
+      rest("usm_items?select=id,cat,sub,title,author,publisher,kind,subject,grade,size,cond,year,price,notes,has_photo,photo_v,photo_path&status=eq.disponible&order=created_at.desc&limit=1000"),
       rest("usm_settings?select=mp_link,delivery,whatsapp,seller&id=eq.1"),
     ]);
     items = it; cfg = st[0] || {}; loaded = true;
@@ -207,7 +225,7 @@ function openItem(id) {
   cur = it;
   const img = photoUrl(it), cat = CATS[it.cat] ? it.cat : "libro";
   $("bImg").innerHTML = img ? `<img src="${esc(img)}" alt="Foto de ${esc(it.title)}">` : ICON[cat];
-  $("bCat").textContent = CATS[cat];
+  $("bCat").textContent = tagOf(it);
   $("bTitle").textContent = it.title;
   const rows = [["Autor", it.author], ["Editorial", it.publisher], ["Tipo", it.kind], ["Materia", it.subject], ["Curso", GL[it.grade]], ["Talle", it.cat !== "libro" ? it.size : ""], ["Estado", it.cond], ["Edición", it.year], ["Notas", it.notes]].filter((r) => r[1]);
   $("bMeta").innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("");
@@ -256,8 +274,13 @@ async function reserve(ev) {
 
 $("cats").addEventListener("click", (e) => {
   const b = e.target.closest("[data-cat]"); if (!b) return;
-  F.cat = b.dataset.cat;
+  F.cat = b.dataset.cat; F.sub = "";
   for (const x of $("cats").children) x.setAttribute("aria-pressed", String(x === b));
+  render();
+});
+$("subs").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-sub]"); if (!b) return;
+  F.sub = b.dataset.sub;
   render();
 });
 $("fGrade").addEventListener("change", (e) => { F.grade = e.target.value; render(); });

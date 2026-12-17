@@ -140,7 +140,8 @@
       <input id="ePhoto" type="file" accept="image/*" hidden>
     </div>
     <div class="fields">
-      <label>Categoría<select id="eCat"><option value="libro">Libro</option><option value="uniforme">Uniforme</option><option value="ropa">Ropa</option></select></label>
+      <label>Categoría<select id="eCat"><option value="libro">Libro</option><option value="uniforme">Uniforme</option><option value="ropa">Ropa</option><option value="varios">Varios</option></select></label>
+      <label data-for="varios">Subcategoría<select id="eSub"></select></label>
       <label>Curso<select id="eGrade"></select></label>
       <label class="full">Título o prenda<input id="eTitle" required maxlength="200"></label>
       <label data-for="libro">Autor<input id="eAuthor" maxlength="160"></label>
@@ -168,7 +169,7 @@
 
 <script type="module">
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
-import { SB_URL, SB_KEY, GRADES, GL, CATS, KINDS, CONDS, SUBJECTS, SIZES, ICON, esc, norm, money, safeUrl, photoUrl, meta } from "./shared.js?v=3";
+import { SB_URL, SB_KEY, GRADES, GL, CATS, SUBS, KINDS, CONDS, SUBJECTS, SIZES, ICON, esc, norm, money, safeUrl, photoUrl, meta, tagOf } from "./shared.js?v=4";
 {
 const $ = (i) => document.getElementById(i);
 const sb = createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
@@ -177,6 +178,7 @@ let orders = [], items = [], ed = null, newPhoto = null, delArm = 0;
 $("eGrade").innerHTML = '<option value="">Sin curso</option>' + GRADES.map(([k, l]) => `<option value="${k}">${l}</option>`).join("");
 $("eKind").innerHTML = '<option value=""></option>' + KINDS.map((k) => `<option>${k}</option>`).join("");
 $("eCond").innerHTML = CONDS.map((k) => `<option>${k}</option>`).join("");
+$("eSub").innerHTML = SUBS.varios.map((k) => `<option>${k}</option>`).join("");
 $("subjects").innerHTML = SUBJECTS.map((s) => `<option value="${s}">`).join("");
 $("sizes").innerHTML = SIZES.map((s) => `<option value="${s}">`).join("");
 
@@ -290,7 +292,7 @@ function renderItems() {
   $("ilist").innerHTML = v.map((it) => {
     const img = photoUrl(it), cat = CATS[it.cat] ? it.cat : "libro";
     return `<button class="irow" type="button" data-id="${esc(it.id)}"><span class="th">${img ? `<img src="${esc(img)}" alt="" loading="lazy">` : ICON[cat]}</span>
-<span><b>${esc(it.title)}</b><span class="small">${esc([CATS[cat], meta(it)].filter(Boolean).join(" · "))}</span></span>
+<span><b>${esc(it.title)}</b><span class="small">${esc([cat === "varios" ? "Varios" : tagOf(it), meta(it)].filter(Boolean).join(" · "))}</span></span>
 <span class="r"><b>${money(it.price)}</b><span class="st st-${esc(it.status)}">${esc(it.status)}</span></span></button>`;
   }).join("") || '<p class="small">No hay artículos con ese filtro.</p>';
 }
@@ -299,8 +301,15 @@ $("ist").addEventListener("change", renderItems);
 $("ilist").addEventListener("click", (e) => { const b = e.target.closest("[data-id]"); if (b) openEd(b.dataset.id); });
 $("newItem").addEventListener("click", () => openEd(null));
 
-const EF = { cat: "eCat", title: "eTitle", author: "eAuthor", publisher: "ePub", kind: "eKind", subject: "eSubj", grade: "eGrade", size: "eSize", cond: "eCond", price: "ePrice", year: "eYear", notes: "eNotes", status: "eStatus" };
-function toggleCat() { const c = $("eCat").value; for (const l of document.querySelectorAll("[data-for]")) l.hidden = l.dataset.for === "libro" ? c !== "libro" : c === "libro"; }
+const EF = { cat: "eCat", sub: "eSub", title: "eTitle", author: "eAuthor", publisher: "ePub", kind: "eKind", subject: "eSubj", grade: "eGrade", size: "eSize", cond: "eCond", price: "ePrice", year: "eYear", notes: "eNotes", status: "eStatus" };
+function toggleCat() {
+  const c = $("eCat").value;
+  for (const l of document.querySelectorAll("[data-for]")) {
+    const f = l.dataset.for;
+    l.hidden = f === "libro" ? c !== "libro" : f === "varios" ? c !== "varios" : c === "libro";
+  }
+  if (c === "varios" && !$("eSub").value) $("eSub").value = SUBS.varios[0];
+}
 $("eCat").addEventListener("change", toggleCat);
 function showImg(src, cat) { $("eImg").innerHTML = src ? `<img src="${esc(src)}" alt="">` : ICON[cat] || ICON.libro; }
 
@@ -343,6 +352,7 @@ $("edForm").addEventListener("submit", async (e) => {
   for (const [k, el] of Object.entries(EF)) row[k] = $(el).value.trim();
   row.price = parseInt(row.price.replace(/\D/g, ""), 10) || 0;
   if (row.cat === "libro") row.size = ""; else { row.author = row.publisher = row.kind = row.subject = row.year = ""; }
+  if (row.cat !== "varios") row.sub = "";
   if (!row.title) return ($("eErr").textContent = "Falta el título o la prenda.");
   if (row.status === "disponible" && !row.price) return ($("eErr").textContent = "Poné el precio antes de publicarlo.");
   $("eSave").disabled = true; $("eErr").textContent = "";
