@@ -54,6 +54,13 @@
 .subs .chip{min-height:38px;font-size:15px}
 .subs .chip[aria-pressed=true]{background:var(--blue2);border-color:var(--blue2);color:#fff}
 .filt select{width:auto;flex:1 1 140px;max-width:240px}
+.lists{flex-basis:100%;order:4;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 14px;border-radius:14px;background:#fff1e8;color:#5a2408}
+.lists b{font-weight:700;margin-right:4px}
+.lists .chip{border-color:var(--acc);background:#fff;color:#5a2408;min-height:40px}
+.lists .chip[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#1a0b00}
+@media (prefers-color-scheme:dark){.lists{background:#3a1c0c;color:#ffd9c4}.lists .chip{background:transparent;color:#ffd9c4}}
+.onlist{margin:0;color:#c2410c;font-size:13px;font-weight:700}
+@media (prefers-color-scheme:dark){.onlist{color:#ff9d6b}}
 .count{margin:4px 0 14px;color:var(--mut);font-size:15px}
 </style>
 <nav class="wrap filt" aria-label="Filtros">
@@ -63,10 +70,12 @@
     <button class="chip" data-cat="uniforme" aria-pressed="false">Uniformes</button>
     <button class="chip" data-cat="ropa" aria-pressed="false">Ropa</button>
     <button class="chip" data-cat="varios" aria-pressed="false">Varios</button>
+    <button class="chip" data-cat="pack" aria-pressed="false" id="packChip" hidden>Packs</button>
   </div>
   <div class="chips subs" id="subs" hidden></div>
   <select id="fGrade" aria-label="Curso"><option value="">Todos los cursos</option></select>
   <select id="fSize" aria-label="Talle" hidden><option value="">Todos los talles</option></select>
+  <div class="lists" id="lists" hidden></div>
 </nav>
 
 <style>
@@ -84,20 +93,52 @@
 .empty{padding:48px 16px;text-align:center;color:var(--mut)}
 .empty b{display:block;color:var(--ink);font-size:20px;font-family:Archivo,Inter,sans-serif;margin-bottom:6px}
 .skel{aspect-ratio:4/6;border-radius:16px;background:var(--soft)}
+.mos{position:absolute;inset:0;display:grid;grid-template-columns:1fr 1fr;gap:2px;background:var(--line)}
+.mos img{position:static;width:100%;height:100%;object-fit:cover}
+.nph{position:absolute;right:8px;bottom:8px;background:rgba(18,23,43,.78);color:#fff;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px}
+.save{margin:0;color:var(--ok);font-size:14px;font-weight:600}
+.banner{margin:16px 0 0;padding:14px 16px;border-radius:14px;background:var(--soft);font-weight:500}
+.banner b{display:block;font-size:18px;margin-bottom:2px}
+.banner.ok{background:#e3f6ec;color:#0b5a33}
+@media (prefers-color-scheme:dark){.banner.ok{background:#123826;color:#bff0d6}}
 </style>
 <main class="wrap">
+  <div class="banner" id="banner" role="status" hidden></div>
   <p class="count" id="count" aria-live="polite"></p>
   <div class="grid" id="grid"><div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>
   <div class="empty" id="empty" hidden></div>
 </main>
 
 <style>
-.foot{margin-top:48px;background:var(--soft);padding:28px 0 36px}
+.want{margin-top:48px;background:var(--blue);color:#fff;padding:30px 0 34px}
+.want .wrap{display:grid;gap:18px}
+@media(min-width:820px){.want .wrap{grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:start}}
+.want h2{font-size:clamp(26px,4vw,34px)}
+.want p{margin:8px 0 0;color:#dfe6ff;max-width:44ch}
+.wform{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))}
+.wform label{color:#fff}
+.wform input,.wform textarea{background:#fff;color:#12172b;border-color:#fff}
+.wform .full{grid-column:1/-1}
+.wform .err{color:#ffd0c2}
+.wok{color:#fff;font-weight:600;margin:0}
+.foot{background:var(--soft);padding:28px 0 36px}
 .foot .wrap{display:flex;flex-wrap:wrap;gap:12px 32px;justify-content:space-between;align-items:flex-start}
 .foot h2{font-size:22px;margin-bottom:6px}
 .foot p{margin:0;max-width:56ch;color:var(--mut)}
 .foot a.adm{font-size:14px;color:var(--mut)}
 </style>
+<section class="want" aria-labelledby="wTitle"><div class="wrap">
+  <div><h2 id="wTitle">¿No encontrás lo que buscás?</h2><p>Dejanos qué libro, uniforme o talle necesitás y te escribimos si lo conseguimos.</p></div>
+  <form class="wform" id="wForm" novalidate>
+    <label>Nombre<input id="wName" autocomplete="name" maxlength="120" required></label>
+    <label>WhatsApp<input id="wPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="11 5555 5555" maxlength="40" required></label>
+    <label class="full">¿Qué buscás?<textarea id="wWant" rows="2" maxlength="500" placeholder="Ej.: Matemática 6 de Santillana, o buzo del uniforme talle 12" required></textarea></label>
+    <p class="err full" id="wErr" role="alert"></p>
+    <button class="btn pri full" id="wGo" type="submit">Avisame si aparece</button>
+    <p class="wok full" id="wOk" role="status" hidden>¡Anotado! Si lo conseguimos te escribimos por WhatsApp.</p>
+  </form>
+</div></section>
+
 <footer class="foot"><div class="wrap">
   <div><h2>¿Cómo es la entrega?</h2><p id="deliv">Cuando reservás, el vendedor recibe tu WhatsApp y te escribe para coordinar la entrega.</p><p id="waAsk" hidden></p></div>
   <a class="adm" href="admin.html">Acceso vendedor</a>
@@ -109,6 +150,15 @@
 .bimg{position:relative;display:grid;place-items:center;background:var(--soft);color:var(--blue2);border-radius:14px;overflow:hidden;aspect-ratio:4/5;max-height:46vh;width:100%}
 @media(min-width:680px){.bimg{max-height:none}}
 .bimg img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
+.gal{position:absolute;inset:0;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+.gal::-webkit-scrollbar{display:none}
+.gal .sl{position:relative;flex:0 0 100%;min-width:0;scroll-snap-align:start}
+.gnav{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.92);color:#12172b;font-size:24px;line-height:1;cursor:pointer;z-index:1}
+.gnav.prev{left:8px}.gnav.next{right:8px}
+.gcount{position:absolute;right:10px;bottom:10px;background:rgba(18,23,43,.78);color:#fff;font-size:13px;font-weight:600;padding:3px 10px;border-radius:999px}
+.incl{margin:8px 0;padding:0;list-style:none;display:grid;gap:6px;font-size:15px}
+.incl li{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding-bottom:6px}
+.wa{border-color:var(--ok);color:var(--ok);margin-bottom:12px}
 .binfo h2{font-size:clamp(24px,4vw,30px);margin:8px 44px 6px 0}
 .binfo dl{display:grid;grid-template-columns:auto 1fr;gap:2px 14px;margin:8px 0;font-size:15px}
 .binfo dt{color:var(--mut)}.binfo dd{margin:0;font-weight:500}
@@ -128,7 +178,10 @@
       <span class="pill" id="bCat"></span>
       <h2 id="bTitle"></h2>
       <dl id="bMeta"></dl>
+      <ul class="incl" id="bIncl" hidden></ul>
       <p class="bprice" id="bPrice"></p>
+      <p class="save" id="bSave" hidden></p>
+      <a class="btn wide wa" id="bWa" target="_blank" rel="noopener" hidden>Consultar por WhatsApp</a>
       <form class="bform" id="bForm" novalidate>
         <h3>Reservalo</h3>
         <label>Nombre y apellido<input id="bName" autocomplete="name" required maxlength="120"></label>
@@ -141,11 +194,12 @@
       </form>
       <div class="done" id="bDone" hidden>
         <h3>¡Listo, <span id="dName"></span>! Te lo reservamos.</h3>
-        <p>Ahora pagá en Mercado Pago este monto:</p>
+        <p id="dAsk">Ahora pagá en Mercado Pago este monto:</p>
         <p class="amt" id="dPrice"></p>
-        <p class="small">En el detalle del pago poné «<span id="dTitle"></span>».</p>
+        <p class="small" id="dHint">En el detalle del pago poné «<span id="dTitle"></span>».</p>
         <a class="btn pri wide" id="dPay" target="_blank" rel="noopener">Pagar con Mercado Pago</a>
         <button class="btn wide" id="dCopy" type="button">Copiar monto</button>
+        <a class="btn wide wa" id="dWa" target="_blank" rel="noopener" hidden>Avisale al vendedor por WhatsApp</a>
         <p id="dDeliv"></p>
       </div>
     </div>
@@ -153,29 +207,51 @@
 </div></dialog>
 
 <script type="module">
-import { FN, SB_KEY, GRADES, GL, GO, CATS, SUBS, ICON, esc, norm, money, safeUrl, photoUrl, meta, sizeRank, rest, tagOf } from "./shared.js?v=4";
+import { FN, SB_URL, SB_KEY, GRADES, GL, GO, CATS, SUBS, ICON, esc, norm, money, safeUrl, photoUrl, photosOf, isPack, waLink, meta, sizeRank, rest, tagOf } from "./shared.js?v=5";
 {
 const $ = (i) => document.getElementById(i);
-let items = [], cfg = {}, cur = null, loaded = false;
-const F = { cat: "all", sub: "", grade: "", size: "", q: "" };
+let items = [], byId = new Map(), cfg = {}, cur = null, loaded = false;
+const F = { cat: "all", sub: "", grade: "", size: "", q: "", list: "" };
 
 $("fGrade").insertAdjacentHTML("beforeend", GRADES.map(([k, l]) => `<option value="${k}">${l}</option>`).join(""));
+
+const parts = (it) => (isPack(it) ? it.pack_items.map((id) => byId.get(id)).filter(Boolean) : []);
+const partsSum = (it) => parts(it).reduce((s, p) => s + (p.price || 0), 0);
+const gallery = (it) => {
+  const own = photosOf(it);
+  return own.length || !isPack(it) ? own : parts(it).map(photoUrl).filter(Boolean);
+};
+const searchText = (it) => norm([it.title, it.author, it.publisher, it.subject, it.kind, GL[it.grade], it.size, it.notes, CATS[it.cat], it.sub, ...(it.lists || []), isPack(it) ? "pack " + parts(it).map((p) => p.title).join(" ") : ""].join(" "));
 
 const visible = () => {
   const q = norm(F.q);
   return items.filter((it) =>
-    (F.cat === "all" || it.cat === F.cat) &&
+    (F.cat === "all" || (F.cat === "pack" ? isPack(it) : it.cat === F.cat)) &&
     (!F.sub || it.sub === F.sub) &&
     (!F.grade || it.grade === F.grade) &&
     (!F.size || String(it.size).toUpperCase() === F.size) &&
-    (!q || norm([it.title, it.author, it.publisher, it.subject, it.kind, GL[it.grade], it.size, it.notes, CATS[it.cat], it.sub].join(" ")).includes(q)));
+    (!F.list || (it.lists || []).includes(F.list)) &&
+    (!q || searchText(it).includes(q)));
 };
 
+function cardImg(it) {
+  const cat = CATS[it.cat] ? it.cat : "libro";
+  const own = photosOf(it);
+  if (own.length) return `<img src="${esc(own[0])}" alt="" loading="lazy">${own.length > 1 ? `<span class="nph">${own.length} fotos</span>` : ""}`;
+  if (isPack(it)) {
+    const ph = parts(it).map(photoUrl).filter(Boolean).slice(0, 4);
+    if (ph.length) return `<span class="mos">${ph.map((u) => `<img src="${esc(u)}" alt="" loading="lazy">`).join("")}</span>`;
+  }
+  return ICON[cat];
+}
+
 function card(it) {
-  const img = photoUrl(it), cat = CATS[it.cat] ? it.cat : "libro", id = esc(it.id);
+  const id = esc(it.id);
+  const pk = isPack(it), save = pk ? partsSum(it) - it.price : 0;
+  const sub = pk ? [GL[it.grade], `Incluye ${parts(it).length} artículos`].filter(Boolean).join(" · ") : meta(it);
   return `<article class="card">
-<button class="ph" type="button" data-id="${id}" aria-label="Ver ${esc(it.title)}">${img ? `<img src="${esc(img)}" alt="" loading="lazy">` : ICON[cat]}<span class="tag">${esc(tagOf(it))}</span></button>
-<div class="bd"><h3>${esc(it.title)}</h3><p class="meta">${esc(meta(it))}</p>
+<button class="ph" type="button" data-id="${id}" aria-label="Ver ${esc(it.title)}">${cardImg(it)}<span class="tag">${esc(tagOf(it))}</span></button>
+<div class="bd">${(it.lists || []).length ? `<p class="onlist">Lista ${esc(it.lists.join(" · "))}</p>` : ""}<h3>${esc(it.title)}</h3><p class="meta">${esc(sub)}</p>${save > 0 ? `<p class="save">Ahorrás ${money(save)}</p>` : ""}
 <div class="row"><b class="price">${money(it.price)}</b><button class="btn pri sm" type="button" data-id="${id}">Lo quiero</button></div></div>
 </article>`;
 }
@@ -187,7 +263,7 @@ function sizes() {
   sel.innerHTML = '<option value="">Todos los talles</option>' + list.map((s) => `<option>${esc(s)}</option>`).join("");
   if (!list.includes(F.size)) F.size = "";
   sel.value = F.size;
-  sel.hidden = !list.length || F.cat === "libro";
+  sel.hidden = !list.length || F.cat === "libro" || F.cat === "pack";
 }
 
 function subs() {
@@ -198,14 +274,31 @@ function subs() {
   box.innerHTML = ["", ...list].map((s) => `<button class="chip" type="button" data-sub="${esc(s)}" aria-pressed="${s === F.sub}">${s ? esc(s) : "Todo " + esc(CATS[F.cat] || "")}</button>`).join("");
 }
 
+function lists() {
+  const n = new Map();
+  for (const it of items) for (const l of it.lists || []) n.set(l, (n.get(l) || 0) + 1);
+  const ls = [...n.keys()].sort((a, b) => a.localeCompare(b, "es", { numeric: true }));
+  if (F.list && !n.has(F.list)) F.list = "";
+  const box = $("lists"); box.hidden = !ls.length;
+  box.innerHTML = '<b>Libros de las listas del cole:</b>' + ls.map((l) => `<button class="chip" type="button" data-list="${esc(l)}" aria-pressed="${l === F.list}">${esc(l)} · ${n.get(l)}</button>`).join("") +
+    (F.list ? '<button class="chip" type="button" data-list="" aria-pressed="false">Ver todo</button>' : "");
+}
+
 function render() {
   if (!loaded) return;
+  lists();
   const noGrade = F.cat === "varios";
   $("fGrade").hidden = noGrade;
   if (noGrade && F.grade) { F.grade = ""; $("fGrade").value = ""; }
+  const hasPacks = items.some(isPack);
+  $("packChip").hidden = !hasPacks;
+  if (!hasPacks && F.cat === "pack") {
+    F.cat = "all";
+    for (const x of $("cats").children) x.setAttribute("aria-pressed", String(x.dataset.cat === "all"));
+  }
   subs();
   sizes();
-  const v = visible().sort((a, b) => (GO[a.grade] ?? 99) - (GO[b.grade] ?? 99) || String(a.title).localeCompare(b.title));
+  const v = visible().sort((a, b) => (isPack(b) - isPack(a)) || (GO[a.grade] ?? 99) - (GO[b.grade] ?? 99) || String(a.title).localeCompare(b.title));
   $("grid").innerHTML = v.map(card).join("");
   const n = items.length;
   $("count").textContent = v.length === n ? `${n} ${n === 1 ? "artículo disponible" : "artículos disponibles"}` : `${v.length} de ${n} artículos`;
@@ -217,35 +310,72 @@ function render() {
 async function load() {
   try {
     const [it, st] = await Promise.all([
-      rest("usm_items?select=id,cat,sub,title,author,publisher,kind,subject,grade,size,cond,year,price,notes,has_photo,photo_v,photo_path&status=eq.disponible&order=created_at.desc&limit=1000"),
+      rest("usm_items?select=id,cat,sub,title,author,publisher,kind,subject,grade,size,cond,year,price,notes,has_photo,photo_v,photo_path,photos,pack_items,lists&status=eq.disponible&order=created_at.desc&limit=1000"),
       rest("usm_settings?select=mp_link,delivery,whatsapp,seller&id=eq.1"),
     ]);
-    items = it; cfg = st[0] || {}; loaded = true;
+    byId = new Map(it.map((x) => [x.id, x]));
+    // Un pack se muestra solo si todos sus artículos siguen disponibles
+    items = it.filter((x) => !isPack(x) || x.pack_items.every((id) => byId.has(id)));
+    cfg = st[0] || {}; loaded = true;
     if (cfg.delivery) $("deliv").textContent = cfg.delivery;
-    const wa = String(cfg.whatsapp || "").replace(/\D/g, "");
+    const wa = waLink(cfg.whatsapp, "Hola! Tengo una consulta sobre Usados San Marcos.");
     $("waAsk").hidden = !wa;
-    if (wa) $("waAsk").innerHTML = `¿Dudas? <a href="https://wa.me/${wa.startsWith("54") ? wa : "549" + wa.replace(/^0/, "")}" target="_blank" rel="noopener">Escribinos por WhatsApp</a>`;
+    if (wa) $("waAsk").innerHTML = `¿Dudas? <a href="${esc(wa)}" target="_blank" rel="noopener">Escribinos por WhatsApp</a>`;
     render();
   } catch (e) {
     if (!loaded) { $("grid").innerHTML = ""; $("empty").hidden = false; $("empty").innerHTML = "<b>No pudimos cargar la lista</b>Revisá tu conexión y volvé a intentar."; }
   }
 }
 
+// --- galería ---
+function setGallery(it) {
+  const ph = gallery(it), cat = CATS[it.cat] ? it.cat : "libro";
+  if (!ph.length) { $("bImg").innerHTML = ICON[cat]; return; }
+  const multi = ph.length > 1;
+  $("bImg").innerHTML = `<div class="gal" id="gal" tabindex="0" aria-label="Fotos">${ph.map((u, i) => `<div class="sl"><img src="${esc(u)}" alt="Foto ${i + 1} de ${esc(it.title)}"${i ? ' loading="lazy"' : ""}></div>`).join("")}</div>` +
+    (multi ? `<button class="gnav prev" type="button" data-g="-1" aria-label="Foto anterior">‹</button><button class="gnav next" type="button" data-g="1" aria-label="Foto siguiente">›</button><span class="gcount" id="gcount">1 / ${ph.length}</span>` : "");
+  if (multi) $("gal").addEventListener("scroll", () => {
+    const g = $("gal"); const i = Math.round(g.scrollLeft / Math.max(1, g.clientWidth));
+    $("gcount").textContent = `${i + 1} / ${ph.length}`;
+  }, { passive: true });
+}
+function galMove(d) {
+  const g = $("gal"); if (!g) return;
+  const n = g.children.length, i = Math.round(g.scrollLeft / Math.max(1, g.clientWidth));
+  const j = (i + d + n) % n;
+  g.children[j].scrollIntoView({ behavior: "smooth", block: "nearest", inline: "start" });
+}
+$("bImg").addEventListener("click", (e) => { const b = e.target.closest("[data-g]"); if (b) galMove(+b.dataset.g); });
+
 function openItem(id) {
   const it = items.find((x) => x.id === id);
   if (!it) return;
   cur = it;
-  const img = photoUrl(it), cat = CATS[it.cat] ? it.cat : "libro";
-  $("bImg").innerHTML = img ? `<img src="${esc(img)}" alt="Foto de ${esc(it.title)}">` : ICON[cat];
+  setGallery(it);
   $("bCat").textContent = tagOf(it);
   $("bTitle").textContent = it.title;
-  const rows = [["Autor", it.author], ["Editorial", it.publisher], ["Tipo", it.kind], ["Materia", it.subject], ["Curso", GL[it.grade]], ["Talle", it.cat !== "libro" ? it.size : ""], ["Estado", it.cond], ["Edición", it.year], ["Notas", it.notes]].filter((r) => r[1]);
-  $("bMeta").innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("");
+  const pk = isPack(it);
+  const rows = pk ? [["Curso", GL[it.grade]], ["Notas", it.notes]] :
+    [["Lista del cole", (it.lists || []).join(", ")], ["Autor", it.author], ["Editorial", it.publisher], ["Tipo", it.kind], ["Materia", it.subject], ["Curso", GL[it.grade]], ["Talle", it.cat !== "libro" ? it.size : ""], ["Estado", it.cond], ["Edición", it.year], ["Notas", it.notes]];
+  $("bMeta").innerHTML = rows.filter((r) => r[1]).map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("");
+  $("bIncl").hidden = !pk;
+  $("bIncl").innerHTML = pk ? parts(it).map((p) => `<li><span>${esc(p.title)}</span><span>${money(p.price)}</span></li>`).join("") : "";
   $("bPrice").textContent = money(it.price);
+  const save = pk ? partsSum(it) - it.price : 0;
+  $("bSave").hidden = !(save > 0);
+  $("bSave").textContent = save > 0 ? `Por separado ${money(partsSum(it))} · ahorrás ${money(save)}` : "";
+  const wa = waLink(cfg.whatsapp, `Hola! Consulto por "${it.title}" (${money(it.price)}) de Usados San Marcos.`);
+  $("bWa").hidden = !wa; if (wa) $("bWa").href = wa;
   $("bForm").hidden = false; $("bDone").hidden = true; $("bErr").textContent = "";
   $("bGo").disabled = false; $("bGo").textContent = "Reservar y pagar";
   try { const s = JSON.parse(localStorage.getItem("usm_buyer") || "{}"); for (const k of ["bName", "bPhone", "bEmail"]) if (s[k] && !$(k).value) $(k).value = s[k]; } catch {}
   $("dlg").showModal();
+}
+
+function dropReserved(it) {
+  const gone = new Set([it.id, ...(isPack(it) ? it.pack_items : [])]);
+  items = items.filter((x) => !gone.has(x.id) && !(isPack(x) && x.pack_items.some((id) => gone.has(id))));
+  render();
 }
 
 async function reserve(ev) {
@@ -262,20 +392,25 @@ async function reserve(ev) {
     if (r.status === 409) {
       $("bErr").textContent = "Uy, alguien lo reservó recién. Ya no está disponible.";
       $("bGo").textContent = "No disponible";
-      items = items.filter((x) => x.id !== it.id); render();
+      dropReserved(it);
       return;
     }
     if (!r.ok || !d.ok) throw new Error(d.error || "error");
-    items = items.filter((x) => x.id !== it.id); render();
+    dropReserved(it);
     $("bNote").value = "";
     $("bForm").hidden = true; $("bDone").hidden = false;
     $("dName").textContent = body.name.split(" ")[0];
     $("dPrice").textContent = money(d.price);
     $("dTitle").textContent = d.title;
-    const pay = safeUrl(d.mp_link);
+    const direct = safeUrl(d.pay_url), link = safeUrl(d.mp_link), pay = direct || link;
+    $("dAsk").textContent = direct ? "Pagá con Mercado Pago, el monto ya está puesto:" : "Ahora pagá en Mercado Pago este monto:";
+    $("dHint").hidden = !!direct;
     $("dPay").hidden = !pay; if (pay) $("dPay").href = pay;
-    $("dCopy").hidden = !(d.price > 0);
+    $("dPay").textContent = d.price > 0 ? `Pagar ${money(d.price)} con Mercado Pago` : "Pagar con Mercado Pago";
+    $("dCopy").hidden = !!direct || !(d.price > 0);
     $("dCopy").dataset.v = String(d.price || "");
+    const wa = waLink(cfg.whatsapp, `Hola! Soy ${body.name}. Reservé "${d.title}" (${money(d.price)}) en Usados San Marcos.`);
+    $("dWa").hidden = !wa; if (wa) $("dWa").href = wa;
     $("dDeliv").textContent = d.delivery || "El vendedor te va a escribir por WhatsApp para coordinar la entrega.";
     $("bDone").scrollIntoView({ block: "start", behavior: "smooth" });
   } catch (e) {
@@ -283,6 +418,45 @@ async function reserve(ev) {
     $("bGo").disabled = false; $("bGo").textContent = "Reservar y pagar";
   }
 }
+
+// --- vuelta desde Mercado Pago ---
+{
+  const p = new URLSearchParams(location.search).get("pago");
+  const M = {
+    ok: ["¡Gracias! Recibimos tu pago.", "El vendedor te escribe por WhatsApp para coordinar la entrega.", "ok"],
+    pendiente: ["Tu pago quedó pendiente.", "Cuando Mercado Pago lo acredite, el vendedor te avisa.", ""],
+    error: ["El pago no se completó.", "Tu reserva sigue en pie: escribinos por WhatsApp y lo resolvemos.", ""],
+  }[p];
+  if (M) {
+    const b = $("banner"); b.hidden = false; b.className = "banner " + M[2];
+    b.innerHTML = `<b>${M[0]}</b>${M[1]}`;
+    try { history.replaceState(null, "", location.pathname); } catch {}
+  }
+}
+
+// --- ¿No encontrás lo que buscás? ---
+try { const s = JSON.parse(localStorage.getItem("usm_buyer") || "{}"); if (s.bName) $("wName").value = s.bName; if (s.bPhone) $("wPhone").value = s.bPhone; } catch {}
+$("wForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const name = $("wName").value.trim(), phone = $("wPhone").value.trim(), wanted = $("wWant").value.trim();
+  if (name.length < 2) return ($("wErr").textContent = "Poné tu nombre.");
+  if (phone.replace(/\D/g, "").length < 8) return ($("wErr").textContent = "Poné tu WhatsApp con código de área.");
+  if (wanted.length < 2) return ($("wErr").textContent = "Contanos qué buscás.");
+  $("wErr").textContent = ""; $("wGo").disabled = true; $("wGo").textContent = "Enviando…";
+  try {
+    const r = await fetch(SB_URL + "/rest/v1/usm_wishes", {
+      method: "POST",
+      headers: { apikey: SB_KEY, "Content-Type": "application/json", Prefer: "return=minimal" },
+      body: JSON.stringify({ name: name.slice(0, 120), phone: phone.slice(0, 40), wanted: wanted.slice(0, 500) }),
+    });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    $("wWant").value = ""; $("wOk").hidden = false;
+    setTimeout(() => ($("wOk").hidden = true), 8000);
+  } catch {
+    $("wErr").textContent = "No se pudo enviar. Probá de nuevo en un rato.";
+  }
+  $("wGo").disabled = false; $("wGo").textContent = "Avisame si aparece";
+});
 
 $("cats").addEventListener("click", (e) => {
   const b = e.target.closest("[data-cat]"); if (!b) return;
@@ -293,6 +467,11 @@ $("cats").addEventListener("click", (e) => {
 $("subs").addEventListener("click", (e) => {
   const b = e.target.closest("[data-sub]"); if (!b) return;
   F.sub = b.dataset.sub;
+  render();
+});
+$("lists").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-list]"); if (!b) return;
+  F.list = b.dataset.list;
   render();
 });
 $("fGrade").addEventListener("change", (e) => { F.grade = e.target.value; render(); });
@@ -306,6 +485,11 @@ $("dCopy").addEventListener("click", async () => {
 });
 const dlg = $("dlg");
 dlg.addEventListener("click", (e) => { if (e.target === dlg || e.target.closest("[data-close]")) dlg.close(); });
+dlg.addEventListener("keydown", (e) => {
+  if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+  if (e.key === "ArrowLeft") { galMove(-1); e.preventDefault(); }
+  if (e.key === "ArrowRight") { galMove(1); e.preventDefault(); }
+});
 document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
 setInterval(() => { if (!document.hidden && !dlg.open) load(); }, 60000);
 load();

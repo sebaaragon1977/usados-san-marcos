@@ -1,4 +1,4 @@
-// Usados San Marcos: sirve la foto de un artículo.
+// Usados San Marcos: sirve la foto principal (?id=) o una foto extra (?x=) de un artículo.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 function secretKey(): string {
@@ -12,6 +12,7 @@ const sb = createClient(Deno.env.get("SUPABASE_URL")!, secretKey(), {
   auth: { persistSession: false, autoRefreshToken: false },
 });
 
+const UUID = /^[0-9a-f-]{36}$/i;
 const notFound = () =>
   new Response("no encontrada", {
     status: 404,
@@ -19,14 +20,21 @@ const notFound = () =>
   });
 
 Deno.serve(async (req) => {
-  const id = new URL(req.url).searchParams.get("id") ?? "";
-  if (!/^[0-9a-f-]{36}$/i.test(id)) return notFound();
-  const { data, error } = await sb.from("usm_photos").select("mime,b64").eq("item_id", id).maybeSingle();
-  if (error || !data) return notFound();
-  const bin = Uint8Array.from(atob(data.b64), (c) => c.charCodeAt(0));
+  const q = new URL(req.url).searchParams;
+  const id = q.get("id") ?? "", x = q.get("x") ?? "";
+  let row: { mime: string; b64: string } | null = null;
+  if (UUID.test(x)) {
+    const { data } = await sb.from("usm_extra_photos").select("mime,b64").eq("id", x).maybeSingle();
+    row = data;
+  } else if (UUID.test(id)) {
+    const { data } = await sb.from("usm_photos").select("mime,b64").eq("item_id", id).maybeSingle();
+    row = data;
+  }
+  if (!row) return notFound();
+  const bin = Uint8Array.from(atob(row.b64), (c) => c.charCodeAt(0));
   return new Response(bin, {
     headers: {
-      "Content-Type": data.mime,
+      "Content-Type": row.mime,
       "Cache-Control": "public, max-age=31536000, immutable",
       "Access-Control-Allow-Origin": "*",
     },

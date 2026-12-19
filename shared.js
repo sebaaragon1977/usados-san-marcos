@@ -21,9 +21,26 @@ export const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&a
 export const norm = (s) => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 export const money = (n) => (n > 0 ? "$ " + Math.round(n).toLocaleString("es-AR") : "Consultar");
 export const safeUrl = (u) => (typeof u === "string" && /^https:\/\/[^\s<>"']+$/i.test(u.trim()) ? u.trim() : "");
+const PATH = /^fotos\/[a-z0-9._-]+\.(jpg|jpeg|png|webp)$/;
 export const photoUrl = (it) =>
-  /^fotos\/[a-z0-9._-]+\.(jpg|jpeg|png|webp)$/.test(it.photo_path || "") ? it.photo_path
+  PATH.test(it.photo_path || "") ? it.photo_path
   : it.has_photo ? `${FN}/usm-foto?id=${encodeURIComponent(it.id)}&v=${it.photo_v | 0}` : "";
+// Fotos extra: "fotos/archivo.jpg" (en el sitio) o "x:<id>" (subida desde el panel)
+export const extraUrl = (p) => {
+  const s = String(p || "");
+  if (PATH.test(s)) return s;
+  const m = /^x:([0-9a-f-]{36})$/i.exec(s);
+  return m ? `${FN}/usm-foto?x=${m[1]}` : "";
+};
+export const photosOf = (it) => [photoUrl(it), ...(Array.isArray(it.photos) ? it.photos : []).map(extraUrl)].filter(Boolean);
+export const isPack = (it) => Array.isArray(it.pack_items) && it.pack_items.length > 0;
+export const waLink = (phone, text = "") => {
+  let d = String(phone || "").replace(/\D/g, "");
+  if (!d) return "";
+  if (!d.startsWith("54")) d = "549" + d.replace(/^0/, "");
+  else if (!d.startsWith("549")) d = "549" + d.slice(2);
+  return "https://wa.me/" + d + (text ? "?text=" + encodeURIComponent(text) : "");
+};
 
 export const ICON = {
   libro: '<svg class="ic" viewBox="0 0 64 64" aria-hidden="true"><path d="M14 10h28a8 8 0 0 1 8 8v36H22a8 8 0 0 1-8-8z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M14 46a8 8 0 0 1 8-8h28M24 20h16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>',
@@ -31,7 +48,7 @@ export const ICON = {
 };
 ICON.uniforme = ICON.ropa;
 ICON.varios = '<svg class="ic" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="22" fill="none" stroke="currentColor" stroke-width="3"/><path d="m32 20 10 7-4 12H26l-4-12z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M32 10v10M42 27l11-4M38 39l7 10M26 39l-7 10M22 27l-11-4" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>';
-export const tagOf = (it) => (it.cat === "varios" && it.sub ? it.sub : CATS[it.cat] || "Libro");
+export const tagOf = (it) => (isPack(it) ? "Pack" : it.cat === "varios" && it.sub ? it.sub : CATS[it.cat] || "Libro");
 
 export function meta(it) {
   const a = [];

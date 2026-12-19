@@ -49,6 +49,7 @@
   <div class="tabs" role="tablist">
     <button class="tab" role="tab" data-tab="orders" aria-selected="true">Pedidos<span class="badge" id="pendN" hidden></span></button>
     <button class="tab" role="tab" data-tab="items" aria-selected="false">Artículos</button>
+    <button class="tab" role="tab" data-tab="wish" aria-selected="false">Buscan<span class="badge" id="wishN" hidden></span></button>
     <button class="tab" role="tab" data-tab="cfg" aria-selected="false">Ajustes</button>
   </div>
 
@@ -102,10 +103,24 @@
     <div class="ilist" id="ilist"></div>
   </section>
 
+  <section class="sec" id="tab-wish" hidden>
+    <h2>Lo que buscan</h2>
+    <p class="small" style="margin:0 0 12px">Lo que dejan los papás en «¿No encontrás lo que buscás?». Si lo conseguís, escribiles por WhatsApp.</p>
+    <div class="olist" id="wlist"></div>
+    <p class="small" id="wEmpty" hidden>Todavía nadie dejó pedidos.</p>
+  </section>
+
   <style>
   .cfg{display:grid;gap:14px;max-width:620px;margin-top:16px}
+  .state{display:grid;gap:10px;max-width:620px;margin-top:16px}
+  .state div{padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:15px}
+  .state b{display:block}
+  .state strong{font-weight:700}
+  .on{border-color:var(--ok)!important}.on b{color:var(--ok)}
+  .off b{color:var(--bad)}
   </style>
   <section class="sec" id="tab-cfg" hidden>
+    <div class="state" id="cState"></div>
     <form class="cfg" id="cfgForm" novalidate>
       <label>Link de pago de Mercado Pago<input id="cMp" type="url" placeholder="https://link.mercadopago.com.ar/..."></label>
       <label>Cómo es la entrega (lo ven los compradores)<textarea id="cDeliv" rows="3" maxlength="400"></textarea></label>
@@ -129,6 +144,17 @@
 .acts2 .sp{flex:1}
 .danger{color:var(--bad);border-color:var(--bad)}
 #eHead{font-size:24px;margin:0 50px 14px 0}
+.extras{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.extras:empty{display:none}
+.ex{position:relative;aspect-ratio:4/5;border-radius:8px;overflow:hidden;background:var(--soft)}
+.ex img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.ex button{position:absolute;right:2px;top:2px;width:28px;height:28px;border-radius:50%;border:0;background:rgba(18,23,43,.8);color:#fff;font-size:18px;line-height:1;cursor:pointer}
+details.pk{border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+details.pk summary{font-weight:600;cursor:pointer;min-height:28px}
+.plist{display:grid;gap:4px;max-height:260px;overflow:auto;margin-top:8px}
+.plist label{display:flex;align-items:center;gap:10px;font-weight:500;min-height:40px}
+.plist input{width:22px;min-height:22px;height:22px;flex:none}
+.plist span{flex:1}
 </style>
 <dialog id="edDlg" aria-labelledby="eHead"><form class="sheet" id="edForm" novalidate>
   <button class="x" type="button" data-close aria-label="Cerrar">×</button>
@@ -138,6 +164,9 @@
       <div class="eimg" id="eImg"></div>
       <label class="btn" for="ePhoto" style="display:flex">Sacar o elegir foto</label>
       <input id="ePhoto" type="file" accept="image/*" hidden>
+      <div class="extras" id="eExtras"></div>
+      <label class="btn" for="eMore" style="display:flex">+ Agregar más fotos</label>
+      <input id="eMore" type="file" accept="image/*" multiple hidden>
     </div>
     <div class="fields">
       <label>Categoría<select id="eCat"><option value="libro">Libro</option><option value="uniforme">Uniforme</option><option value="ropa">Ropa</option><option value="varios">Varios</option></select></label>
@@ -153,7 +182,12 @@
       <label>Precio ($)<input id="ePrice" inputmode="numeric" placeholder="0"></label>
       <label data-for="libro">Año de edición<input id="eYear" inputmode="numeric" maxlength="4"></label>
       <label>Publicación<select id="eStatus"><option value="disponible">Disponible (se ve en la tienda)</option><option value="reservado">Reservado</option><option value="vendido">Vendido</option><option value="oculto">Oculto</option></select></label>
+      <label class="full">Listas del cole donde figura (separadas por coma)<input id="eLists" maxlength="120" placeholder="Ej.: J5 2027"></label>
       <label class="full">Notas para el comprador<textarea id="eNotes" rows="2" maxlength="400" placeholder="Ej.: tiene algunas hojas escritas en lápiz"></textarea></label>
+      <details class="pk full" id="ePackBox"><summary>Armar un pack con otros artículos <span id="ePackN"></span></summary>
+        <p class="small" style="margin:6px 0 0">Si tildás artículos, esto se vende como pack: al reservarlo se reservan todos juntos. Los artículos siguen a la venta sueltos hasta que alguien reserve.</p>
+        <div class="plist" id="ePack"></div>
+      </details>
     </div>
   </div>
   <p class="err" id="eErr" role="alert"></p>
@@ -169,11 +203,11 @@
 
 <script type="module">
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
-import { SB_URL, SB_KEY, GRADES, GL, CATS, SUBS, KINDS, CONDS, SUBJECTS, SIZES, ICON, esc, norm, money, safeUrl, photoUrl, meta, tagOf } from "./shared.js?v=4";
+import { SB_URL, SB_KEY, FN, GRADES, GL, CATS, SUBS, KINDS, CONDS, SUBJECTS, SIZES, ICON, esc, norm, money, safeUrl, photoUrl, photosOf, extraUrl, isPack, waLink, meta, tagOf } from "./shared.js?v=5";
 {
 const $ = (i) => document.getElementById(i);
 const sb = createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
-let orders = [], items = [], ed = null, newPhoto = null, delArm = 0;
+let orders = [], items = [], wishes = [], ed = null, newPhoto = null, delArm = 0;
 
 $("eGrade").innerHTML = '<option value="">Sin curso</option>' + GRADES.map(([k, l]) => `<option value="${k}">${l}</option>`).join("");
 $("eKind").innerHTML = '<option value=""></option>' + KINDS.map((k) => `<option>${k}</option>`).join("");
@@ -183,7 +217,6 @@ $("subjects").innerHTML = SUBJECTS.map((s) => `<option value="${s}">`).join("");
 $("sizes").innerHTML = SIZES.map((s) => `<option value="${s}">`).join("");
 
 const when = (t) => new Date(t).toLocaleString("es-AR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
-const waLink = (p) => { let d = String(p || "").replace(/\D/g, ""); if (!d.startsWith("54")) d = "549" + d.replace(/^0/, ""); else if (!d.startsWith("549")) d = "549" + d.slice(2); return "https://wa.me/" + d; };
 
 // --- sesión ---
 async function start() {
@@ -192,7 +225,7 @@ async function start() {
   const { data: ok, error } = await sb.rpc("usm_is_admin");
   if (error || !ok) { await sb.auth.signOut(); return showLogin("Ese usuario no está habilitado como vendedor."); }
   $("login").hidden = true; $("app").hidden = false; $("logout").hidden = false;
-  await Promise.all([loadOrders(), loadItems(), loadCfg()]);
+  await Promise.all([loadOrders(), loadItems(), loadCfg(), loadWishes(), loadState()]);
 }
 function showLogin(msg = "") { $("app").hidden = true; $("logout").hidden = true; $("login").hidden = false; $("lErr").textContent = msg; }
 let signup = false;
@@ -238,8 +271,10 @@ $("logout").addEventListener("click", async () => { await sb.auth.signOut(); sho
 document.querySelector(".tabs").addEventListener("click", (e) => {
   const b = e.target.closest("[data-tab]"); if (!b) return;
   for (const t of document.querySelectorAll(".tab")) t.setAttribute("aria-selected", String(t === b));
-  for (const s of ["orders", "items", "cfg"]) $("tab-" + s).hidden = s !== b.dataset.tab;
+  for (const s of ["orders", "items", "wish", "cfg"]) $("tab-" + s).hidden = s !== b.dataset.tab;
   if (b.dataset.tab === "orders") loadOrders();
+  if (b.dataset.tab === "wish") loadWishes();
+  if (b.dataset.tab === "cfg") loadState();
 });
 
 // --- pedidos ---
@@ -255,7 +290,7 @@ function orderCard(o) {
 <div class="who"><b>${esc(o.buyer_name)}</b><br>
 <a href="${waLink(o.buyer_phone)}" target="_blank" rel="noopener">WhatsApp ${esc(o.buyer_phone)}</a>${o.buyer_email ? ` · <a href="mailto:${esc(o.buyer_email)}">${esc(o.buyer_email)}</a>` : ""}</div>
 ${o.note ? `<div class="small">“${esc(o.note)}”</div>` : ""}
-<div class="small">${when(o.created_at)}${o.email_sent ? " · aviso por mail enviado" : ""}</div>
+<div class="small">${when(o.created_at)}${o.email_sent ? " · aviso por mail enviado" : ""}${o.mp_payment_id ? " · pago de Mercado Pago n.º " + esc(o.mp_payment_id) : pend && o.pay_url ? " · tiene botón de pago con el monto" : ""}</div>
 ${pend ? `<div class="acts"><button class="btn ok sm" data-paid="${esc(o.id)}">Ya pagó: vendido</button><button class="btn sm" data-free="${esc(o.id)}">No pagó: volver a publicar</button></div>` : ""}
 </article>`;
 }
@@ -290,9 +325,9 @@ function renderItems() {
   const c = (s) => items.filter((i) => i.status === s).length;
   $("icount").textContent = `${items.length} en total · ${c("disponible")} disponibles · ${c("reservado")} reservados · ${c("vendido")} vendidos`;
   $("ilist").innerHTML = v.map((it) => {
-    const img = photoUrl(it), cat = CATS[it.cat] ? it.cat : "libro";
+    const img = photosOf(it)[0] || "", cat = CATS[it.cat] ? it.cat : "libro";
     return `<button class="irow" type="button" data-id="${esc(it.id)}"><span class="th">${img ? `<img src="${esc(img)}" alt="" loading="lazy">` : ICON[cat]}</span>
-<span><b>${esc(it.title)}</b><span class="small">${esc([cat === "varios" ? "Varios" : tagOf(it), meta(it)].filter(Boolean).join(" · "))}</span></span>
+<span><b>${esc(it.title)}</b><span class="small">${esc([isPack(it) ? "Pack de " + it.pack_items.length : cat === "varios" ? "Varios" : tagOf(it), meta(it)].filter(Boolean).join(" · "))}</span></span>
 <span class="r"><b>${money(it.price)}</b><span class="st st-${esc(it.status)}">${esc(it.status)}</span></span></button>`;
   }).join("") || '<p class="small">No hay artículos con ese filtro.</p>';
 }
@@ -316,7 +351,15 @@ function showImg(src, cat) { $("eImg").innerHTML = src ? `<img src="${esc(src)}"
 function openEd(id) {
   const it = id ? items.find((x) => x.id === id) : { cat: "libro", cond: "Muy bueno", status: "disponible", price: "" };
   if (!it) return;
-  ed = { id, photo_v: it.photo_v | 0, has_photo: !!it.has_photo }; newPhoto = null;
+  ed = { id, photo_v: it.photo_v | 0, has_photo: !!it.has_photo, photos: [...(it.photos || [])], removed: [], extras: [] }; newPhoto = null;
+  renderExtras();
+  $("eLists").value = (it.lists || []).join(", ");
+  const pack = new Set(it.pack_items || []);
+  const pool = items.filter((x) => x.id !== id && !isPack(x) && (x.status === "disponible" || pack.has(x.id)))
+    .sort((a, b) => String(a.title).localeCompare(b.title));
+  $("ePack").innerHTML = pool.map((x) => `<label><input type="checkbox" value="${esc(x.id)}"${pack.has(x.id) ? " checked" : ""}><span>${esc(x.title)}</span><b>${money(x.price)}</b></label>`).join("") || '<p class="small">No hay otros artículos disponibles.</p>';
+  $("ePackBox").open = pack.size > 0;
+  packCount();
   for (const [k, el] of Object.entries(EF)) $(el).value = it[k] == null ? "" : String(it[k]);
   if (!$("eCond").value) $("eCond").value = "Muy bueno";
   if (!$("eStatus").value) $("eStatus").value = "disponible";
@@ -353,6 +396,8 @@ $("edForm").addEventListener("submit", async (e) => {
   row.price = parseInt(row.price.replace(/\D/g, ""), 10) || 0;
   if (row.cat === "libro") row.size = ""; else { row.author = row.publisher = row.kind = row.subject = row.year = ""; }
   if (row.cat !== "varios") row.sub = "";
+  row.pack_items = [...$("ePack").querySelectorAll("input:checked")].map((i) => i.value);
+  row.lists = $("eLists").value.split(",").map((x) => x.trim().replace(/\s+/g, " ")).filter(Boolean).slice(0, 8);
   if (!row.title) return ($("eErr").textContent = "Falta el título o la prenda.");
   if (row.status === "disponible" && !row.price) return ($("eErr").textContent = "Poné el precio antes de publicarlo.");
   $("eSave").disabled = true; $("eErr").textContent = "";
@@ -364,6 +409,18 @@ $("edForm").addEventListener("submit", async (e) => {
       const { error: pe } = await sb.from("usm_photos").upsert({ item_id: id, mime: "image/jpeg", b64: newPhoto, updated_at: new Date().toISOString() });
       if (pe) throw pe;
       await sb.from("usm_items").update({ has_photo: true, photo_v: ed.photo_v + 1, photo_path: "" }).eq("id", id);
+    }
+    if (ed.extras.length || ed.removed.length) {
+      const added = [];
+      for (const b64 of ed.extras) {
+        const { data: xp, error: xe } = await sb.from("usm_extra_photos").insert({ item_id: id, mime: "image/jpeg", b64 }).select("id").single();
+        if (xe) throw xe;
+        added.push("x:" + xp.id);
+      }
+      const gone = ed.removed.map((p) => /^x:(.+)$/.exec(p)?.[1]).filter(Boolean);
+      if (gone.length) await sb.from("usm_extra_photos").delete().in("id", gone);
+      const { error: ue } = await sb.from("usm_items").update({ photos: [...ed.photos, ...added] }).eq("id", id);
+      if (ue) throw ue;
     }
     $("edDlg").close(); loadItems();
   } catch (err) {
@@ -378,6 +435,75 @@ $("eDel").addEventListener("click", async () => {
 });
 const dlg = $("edDlg");
 dlg.addEventListener("click", (e) => { if (e.target === dlg || e.target.closest("[data-close]")) dlg.close(); });
+
+// --- fotos extra y pack ---
+function renderExtras() {
+  const kept = ed.photos.map((p, i) => ({ src: extraUrl(p), k: "o" + i }));
+  const fresh = ed.extras.map((b, i) => ({ src: "data:image/jpeg;base64," + b, k: "n" + i }));
+  $("eExtras").innerHTML = [...kept, ...fresh].filter((x) => x.src).map((x) => `<div class="ex"><img src="${esc(x.src)}" alt=""><button type="button" data-rm="${x.k}" aria-label="Quitar foto">×</button></div>`).join("");
+}
+$("eExtras").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-rm]"); if (!b) return;
+  const k = b.dataset.rm, i = +k.slice(1);
+  if (k[0] === "o") ed.removed.push(...ed.photos.splice(i, 1)); else ed.extras.splice(i, 1);
+  renderExtras();
+});
+$("eMore").addEventListener("change", async () => {
+  const files = [...$("eMore").files]; $("eMore").value = "";
+  for (const f of files) {
+    if (ed.photos.length + ed.extras.length >= 9) { $("eErr").textContent = "Hasta 10 fotos por artículo."; break; }
+    try {
+      let c = await toCanvas(f, 1100), u = c.toDataURL("image/jpeg", 0.8);
+      if (u.length > 600000) { c = await toCanvas(f, 800); u = c.toDataURL("image/jpeg", 0.7); }
+      ed.extras.push(u.split(",")[1]);
+    } catch { $("eErr").textContent = "No pude leer una de las fotos."; }
+  }
+  renderExtras();
+});
+function packCount() {
+  const sel = [...$("ePack").querySelectorAll("input:checked")];
+  const sum = sel.reduce((s, i) => s + (items.find((x) => x.id === i.value)?.price || 0), 0);
+  $("ePackN").textContent = sel.length ? `(${sel.length} artículos, sueltos suman ${money(sum)})` : "";
+}
+$("ePack").addEventListener("change", packCount);
+
+// --- lo que buscan ---
+async function loadWishes() {
+  const { data } = await sb.from("usm_wishes").select("*").order("created_at", { ascending: false }).limit(300);
+  wishes = data || []; renderWishes();
+}
+function renderWishes() {
+  $("wlist").innerHTML = wishes.map((w) => `<article class="order${w.status === "nuevo" ? " pend" : ""}">
+<span class="st ${w.status === "nuevo" ? "st-pendiente" : "st-cancelado"}">${w.status === "nuevo" ? "Nuevo" : "Visto"}</span>
+<h3>${esc(w.wanted)}</h3>
+<div class="who"><b>${esc(w.name)}</b><br><a href="${esc(waLink(w.phone, `Hola ${w.name}! Te escribo de Usados San Marcos por lo que buscabas: ${w.wanted}`))}" target="_blank" rel="noopener">WhatsApp ${esc(w.phone)}</a></div>
+<div class="small">${when(w.created_at)}</div>
+<div class="acts">${w.status === "nuevo" ? `<button class="btn sm" data-seen="${esc(w.id)}">Marcar visto</button>` : ""}<button class="btn sm danger" data-wdel="${esc(w.id)}">Borrar</button></div>
+</article>`).join("");
+  $("wEmpty").hidden = wishes.length > 0;
+  const n = wishes.filter((w) => w.status === "nuevo").length;
+  $("wishN").hidden = !n; $("wishN").textContent = n;
+}
+$("wlist").addEventListener("click", async (e) => {
+  const a = e.target.closest("[data-seen]"), d = e.target.closest("[data-wdel]");
+  if (a) { a.disabled = true; await sb.from("usm_wishes").update({ status: "visto" }).eq("id", a.dataset.seen); loadWishes(); }
+  if (d) {
+    if (d.dataset.arm !== "1") { d.dataset.arm = "1"; d.textContent = "¿Seguro?"; setTimeout(() => { d.dataset.arm = ""; d.textContent = "Borrar"; }, 4000); return; }
+    d.disabled = true; await sb.from("usm_wishes").delete().eq("id", d.dataset.wdel); loadWishes();
+  }
+});
+
+// --- estado de avisos y cobros ---
+async function loadState() {
+  let st = null;
+  try { const r = await fetch(FN + "/usm-comprar", { headers: { apikey: SB_KEY } }); st = await r.json(); } catch {}
+  const row = (on, t, okTxt, offTxt) => `<div class="${on ? "on" : "off"}"><b>${t}: ${on ? "activo" : "falta configurar"}</b>${on ? okTxt : offTxt}</div>`;
+  $("cState").innerHTML = !st ? '<div><b>No pude revisar la configuración.</b>Probá de nuevo en un rato.</div>' :
+    row(st.mail, "Aviso por mail de cada reserva", "Te llega un mail con los datos del comprador.",
+      "Creá una cuenta gratis en resend.com, generá una API Key y cargala en Supabase → Edge Functions → Secrets como <strong>RESEND_API_KEY</strong>. Agregá también <strong>AVISO_EMAIL</strong> con el mail de esa cuenta.") +
+    row(st.mp, "Cobro automático con Mercado Pago", "El comprador paga con el monto puesto y el pedido se marca «pagado» solo.",
+      "En mercadopago.com.ar/developers entrá a Tus integraciones → Crear aplicación (Checkout Pro) → Credenciales de producción, copiá el <strong>Access Token</strong> y cargalo en Supabase → Edge Functions → Secrets como <strong>MP_ACCESS_TOKEN</strong>. Mientras tanto se usa tu link de pago.");
+}
 
 // --- ajustes ---
 async function loadCfg() {
