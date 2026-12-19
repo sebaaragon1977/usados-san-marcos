@@ -182,7 +182,9 @@ details.pk summary{font-weight:600;cursor:pointer;min-height:28px}
       <label>Precio ($)<input id="ePrice" inputmode="numeric" placeholder="0"></label>
       <label data-for="libro">Año de edición<input id="eYear" inputmode="numeric" maxlength="4"></label>
       <label>Publicación<select id="eStatus"><option value="disponible">Disponible (se ve en la tienda)</option><option value="reservado">Reservado</option><option value="vendido">Vendido</option><option value="oculto">Oculto</option></select></label>
-      <label class="full">Listas del cole donde figura (separadas por coma)<input id="eLists" maxlength="120" placeholder="Ej.: J5 2027"></label>
+      <label>Listas del cole donde figura (separadas por coma)<input id="eLists" maxlength="120" placeholder="Ej.: J5 2027"></label>
+      <label>Parte de la lista<input id="ePart" maxlength="60" list="partOpts" placeholder="Ej.: Summer Reading"></label>
+      <datalist id="partOpts"><option value="Summer Reading"><option value="Propuesta literaria"><option value="A partir de julio"><option value="Material bibliográfico"><option value="Lectura de verano"></datalist>
       <label class="full">Notas para el comprador<textarea id="eNotes" rows="2" maxlength="400" placeholder="Ej.: tiene algunas hojas escritas en lápiz"></textarea></label>
       <details class="pk full" id="ePackBox"><summary>Armar un pack con otros artículos <span id="ePackN"></span></summary>
         <p class="small" style="margin:6px 0 0">Si tildás artículos, esto se vende como pack: al reservarlo se reservan todos juntos. Los artículos siguen a la venta sueltos hasta que alguien reserve.</p>
@@ -354,6 +356,7 @@ function openEd(id) {
   ed = { id, photo_v: it.photo_v | 0, has_photo: !!it.has_photo, photos: [...(it.photos || [])], removed: [], extras: [] }; newPhoto = null;
   renderExtras();
   $("eLists").value = (it.lists || []).join(", ");
+  $("ePart").value = it.list_part || "";
   const pack = new Set(it.pack_items || []);
   const pool = items.filter((x) => x.id !== id && !isPack(x) && (x.status === "disponible" || pack.has(x.id)))
     .sort((a, b) => String(a.title).localeCompare(b.title));
@@ -398,6 +401,7 @@ $("edForm").addEventListener("submit", async (e) => {
   if (row.cat !== "varios") row.sub = "";
   row.pack_items = [...$("ePack").querySelectorAll("input:checked")].map((i) => i.value);
   row.lists = $("eLists").value.split(",").map((x) => x.trim().replace(/\s+/g, " ")).filter(Boolean).slice(0, 8);
+  row.list_part = row.lists.length ? $("ePart").value.trim().replace(/\s+/g, " ").slice(0, 60) : "";
   if (!row.title) return ($("eErr").textContent = "Falta el título o la prenda.");
   if (row.status === "disponible" && !row.price) return ($("eErr").textContent = "Poné el precio antes de publicarlo.");
   $("eSave").disabled = true; $("eErr").textContent = "";

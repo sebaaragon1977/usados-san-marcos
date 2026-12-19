@@ -144,3 +144,7 @@ begin
 end $$;
 revoke all on function public.usm_reservar(uuid, text, text, text, text) from public, anon, authenticated;
 grant execute on function public.usm_reservar(uuid, text, text, text, text) to service_role;
+
+-- 19/12/2026: parte de la lista del cole (Summer Reading, Propuesta literaria, Material bibliográfico…)
+alter table public.usm_items add column if not exists list_part text not null default '';
+alter table public.usm_items add constraint usm_items_list_part_check check (char_length(list_part) <= 60);
