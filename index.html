@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Usados San Marcos</title>
-<meta name="description" content="Libros, uniformes y ropa del cole, de familia a familia. Elegí, reservá y pagá con Mercado Pago.">
+<meta name="description" content="¡Nuevos libros! Lecturas de las listas 2027 del cole y muchos más, de familia a familia. Elegí, reservá y pagá con Mercado Pago.">
 <meta property="og:title" content="Usados San Marcos">
-<meta property="og:description" content="Libros, uniformes y ropa del cole, de familia a familia. Elegí, reservá y pagá con Mercado Pago.">
+<meta property="og:description" content="¡Nuevos libros! Lecturas de las listas 2027 del cole y muchos más, de familia a familia. Elegí, reservá y pagá con Mercado Pago.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Usados San Marcos">
 <meta property="og:locale" content="es_AR">
@@ -105,6 +105,12 @@
 .ghd p{flex-basis:100%;margin:0;color:var(--mut);font-size:15px}
 .grp.onl .ghd{border-bottom-color:var(--acc)}
 @media (prefers-color-scheme:dark){.ghd .gr{background:#3a1c0c;color:#ffd9c4}}
+.newbox{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;margin:16px 0 0;padding:14px 16px;border-radius:14px;background:#e3f6ec;color:#0b5a33}
+.newbox b{display:block;font:800 19px/1.2 Archivo,Inter,sans-serif}
+.newbox p{margin:2px 0 0}
+.newbox .btn{flex:none}
+@media (prefers-color-scheme:dark){.newbox{background:#123826;color:#bff0d6}}
+.nuevo{position:absolute;right:8px;top:8px;background:#0f8a4b;color:#fff;font-size:12px;font-weight:700;letter-spacing:.02em;padding:2px 9px;border-radius:999px}
 .banner{margin:16px 0 0;padding:14px 16px;border-radius:14px;background:var(--soft);font-weight:500}
 .banner b{display:block;font-size:18px;margin-bottom:2px}
 .banner.ok{background:#e3f6ec;color:#0b5a33}
@@ -112,6 +118,7 @@
 </style>
 <main class="wrap">
   <div class="banner" id="banner" role="status" hidden></div>
+  <div class="newbox" id="newbox" hidden></div>
   <p class="count" id="count" aria-live="polite"></p>
   <div id="grid"><div class="grid"><div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div></div></div>
   <div class="empty" id="empty" hidden></div>
@@ -219,7 +226,11 @@ import { FN, SB_URL, SB_KEY, GRADES, GL, GO, CATS, SUBS, ICON, esc, norm, money,
 {
 const $ = (i) => document.getElementById(i);
 let items = [], byId = new Map(), cfg = {}, cur = null, loaded = false;
-const F = { cat: "all", sub: "", grade: "", size: "", q: "", list: "" };
+const F = { cat: "all", sub: "", grade: "", size: "", q: "", list: "", nuevo: false };
+// "Nuevo": lo cargado en la última tanda (hasta 3 días antes del último artículo) y con menos de 10 días
+const NEW_DAYS = 10, BATCH_DAYS = 3;
+let newSince = Infinity;
+const isNew = (it) => { const t = Date.parse(it.created_at || ""); return t >= newSince && Date.now() - t < NEW_DAYS * 864e5; };
 
 $("fGrade").insertAdjacentHTML("beforeend", GRADES.map(([k, l]) => `<option value="${k}">${l}</option>`).join(""));
 
@@ -239,6 +250,7 @@ const visible = () => {
     (!F.grade || it.grade === F.grade) &&
     (!F.size || String(it.size).toUpperCase() === F.size) &&
     (!F.list || (it.lists || []).includes(F.list)) &&
+    (!F.nuevo || isNew(it)) &&
     (!q || searchText(it).includes(q)));
 };
 
@@ -258,7 +270,7 @@ function card(it) {
   const pk = isPack(it), save = pk ? partsSum(it) - it.price : 0;
   const sub = pk ? [GL[it.grade], `Incluye ${parts(it).length} artículos`].filter(Boolean).join(" · ") : meta(it);
   return `<article class="card">
-<button class="ph" type="button" data-id="${id}" aria-label="Ver ${esc(it.title)}">${cardImg(it)}<span class="tag">${esc(tagOf(it))}</span></button>
+<button class="ph" type="button" data-id="${id}" aria-label="Ver ${esc(it.title)}">${cardImg(it)}<span class="tag">${esc(tagOf(it))}</span>${isNew(it) ? '<span class="nuevo">Nuevo</span>' : ""}</button>
 <div class="bd">${(it.lists || []).length ? `<p class="onlist">${esc(it.list_part || "Lista " + it.lists.join(" · "))}</p>` : ""}<h3>${esc(it.title)}</h3><p class="meta">${esc(sub)}</p>${save > 0 ? `<p class="save">Ahorrás ${money(save)}</p>` : ""}
 <div class="row"><b class="price">${money(it.price)}</b><button class="btn pri sm" type="button" data-id="${id}">Lo quiero</button></div></div>
 </article>`;
@@ -316,7 +328,7 @@ function groupHead(key, list) {
 }
 const cmpRank = (a, b) => a[0] - b[0] || (typeof a[1] === "string" ? a[1].localeCompare(b[1], "es", { numeric: true }) : a[1] - b[1]);
 const byInGroup = (a, b) => (isPack(b) - isPack(a)) || (isPack(a) && isPack(b) ? b.pack_items.length - a.pack_items.length : 0) ||
-  partRank(a) - partRank(b) || (GO[a.grade] ?? 99) - (GO[b.grade] ?? 99) || String(a.title).localeCompare(b.title, "es");
+  partRank(a) - partRank(b) || (isNew(b) - isNew(a)) || (GO[a.grade] ?? 99) - (GO[b.grade] ?? 99) || String(a.title).localeCompare(b.title, "es");
 function groupsHtml(v) {
   const gs = new Map();
   for (const it of v) {
@@ -331,8 +343,20 @@ function groupsHtml(v) {
   }).join("");
 }
 
+function newbox() {
+  const nv = items.filter((it) => isNew(it) && !isPack(it));
+  const box = $("newbox");
+  box.hidden = nv.length < 3;
+  if (box.hidden) { F.nuevo = false; return; }
+  const ls = [...new Set(nv.flatMap((it) => it.lists || []))].sort((a, b) => a.localeCompare(b, "es", { numeric: true }));
+  const sub = ls.length ? `Hay libros de ${ls.length > 1 ? "las listas" : "la lista"} ${ls.length > 1 ? ls.slice(0, -1).join(", ") + " y " + ls[ls.length - 1] : ls[0]} del cole y muchas lecturas más.` : "Lecturas, libros de texto y más.";
+  box.innerHTML = `<div><b>¡Llegaron ${nv.length} libros nuevos!</b><p>${esc(sub)}</p></div>` +
+    `<button class="btn ${F.nuevo ? "" : "pri"} sm" type="button" id="newBtn" aria-pressed="${F.nuevo}">${F.nuevo ? "Ver todo" : "Ver los nuevos"}</button>`;
+}
+
 function render() {
   if (!loaded) return;
+  newbox();
   lists();
   const noGrade = F.cat === "varios";
   $("fGrade").hidden = noGrade;
@@ -357,12 +381,14 @@ function render() {
 async function load() {
   try {
     const [it, st] = await Promise.all([
-      rest("usm_items?select=id,cat,sub,title,author,publisher,kind,subject,grade,size,cond,year,price,notes,has_photo,photo_v,photo_path,photos,pack_items,lists,list_part&status=eq.disponible&order=created_at.desc&limit=1000"),
+      rest("usm_items?select=id,cat,sub,title,author,publisher,kind,subject,grade,size,cond,year,price,notes,has_photo,photo_v,photo_path,photos,pack_items,lists,list_part,created_at&status=eq.disponible&order=created_at.desc&limit=1000"),
       rest("usm_settings?select=mp_link,delivery,whatsapp,seller&id=eq.1"),
     ]);
     byId = new Map(it.map((x) => [x.id, x]));
     // Un pack se muestra solo si todos sus artículos siguen disponibles
     items = it.filter((x) => !isPack(x) || x.pack_items.every((id) => byId.has(id)));
+    const latest = Math.max(0, ...items.map((x) => Date.parse(x.created_at || "") || 0));
+    newSince = latest ? latest - BATCH_DAYS * 864e5 : Infinity;
     cfg = st[0] || {}; loaded = true;
     if (cfg.delivery) $("deliv").textContent = cfg.delivery;
     const wa = waLink(cfg.whatsapp, "Hola! Tengo una consulta sobre Usados San Marcos.");
@@ -524,6 +550,12 @@ $("lists").addEventListener("click", (e) => {
 $("fGrade").addEventListener("change", (e) => { F.grade = e.target.value; render(); });
 $("fSize").addEventListener("change", (e) => { F.size = e.target.value; render(); });
 $("q").addEventListener("input", (e) => { F.q = e.target.value; render(); });
+$("newbox").addEventListener("click", (e) => {
+  if (!e.target.closest("#newBtn")) return;
+  F.nuevo = !F.nuevo;
+  render();
+  if (F.nuevo) $("count").scrollIntoView({ behavior: "smooth", block: "start" });
+});
 $("grid").addEventListener("click", (e) => { const b = e.target.closest("[data-id]"); if (b) openItem(b.dataset.id); });
 $("bForm").addEventListener("submit", reserve);
 $("dCopy").addEventListener("click", async () => {
